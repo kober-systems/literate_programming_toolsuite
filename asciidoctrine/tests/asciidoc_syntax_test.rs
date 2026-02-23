@@ -2559,6 +2559,30 @@ fn parse_nested_numbered_list() -> Result<()> {
   Ok(())
 }
 
+// --------------------------------------------------------------------------
+// Description/Labeled Lists
+// --------------------------------------------------------------------------
+
+#[test]
+fn parse_description_list() -> Result<()> {
+  let input = r#"CPU:: Central Processing Unit
+RAM:: Random Access Memory
+GPU:: Graphics Processing Unit
+"#;
+
+  let reader = AsciidocReader::new();
+  let opts = options::Opts::parse_from(vec![""].into_iter());
+  let mut env = util::Env::Cache(util::Cache::new());
+  let ast = reader.parse(input, &opts, &mut env)?;
+
+  assert_eq!(expected_ast(input, vec![expected_description_list(input, &[
+    ("CPU:: Central Processing Unit\n", "CPU", "Central Processing Unit"),
+    ("RAM:: Random Access Memory\n", "RAM", "Random Access Memory"),
+    ("GPU:: Graphics Processing Unit\n", "GPU", "Graphics Processing Unit"),
+  ])]), ast);
+  Ok(())
+}
+
 
 // --------------------------------------------------------------------------
 // Helper functions

@@ -148,6 +148,31 @@ fn process_element<'a>(
       source,
       env,
     )),
+    Rule::labeled_list => Some(process_children(
+      element.clone(),
+      set_span(&element).element(Element::List(ListType::Bullet)),
+      source,
+      env,
+    )),
+    Rule::labeled_list_element => {
+      let mut item = base.element(Element::ListItem(1));
+      for part in element.into_inner() {
+        match part.as_rule() {
+          Rule::label_bullet => item.attributes.push(Attribute {
+            key: "term".to_string(),
+            value: AttributeValue::Ref(&part.as_str()[..part.as_str().len() - 2]),
+          }),
+          Rule::labeled_content => {
+            let mut paragraph = from_element(&part, Element::Paragraph);
+            paragraph.children = parse_paragraph(part.as_str())
+              .into_iter().map(|child| child.add_offset(&paragraph)).collect();
+            item.children.push(paragraph);
+          }
+          _ => {}
+        }
+      }
+      Some(item)
+    },
     Rule::bullet_list_element | Rule::number_bullet_list_element => Some(
       element
         .clone()

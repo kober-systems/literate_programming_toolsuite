@@ -105,8 +105,10 @@ number_bullet = { "."+ }
 number_bullet_list_element = { number_bullet ~ list_element ~ (NEWLINE | EOI) }
 numbered_list = { number_bullet_list_element+ }
 
-label_bullet = { (!"::" ~ linechar) ~ "::" }
-labeled_list = { (label_bullet ~ list_element)+ }
+label_bullet = { (!"::" ~ !NEWLINE ~ ANY)+ ~ "::" }
+labeled_list_element = { label_bullet ~ WHITESPACE* ~ labeled_content ~ (NEWLINE | EOI) }
+labeled_content = { (!NEWLINE ~ ANY)+ }
+labeled_list = { labeled_list_element+ }
 
 image_block = { anchor* ~ image }
 image = { "image::" ~ (url | path) ~ inline_attribute_list }

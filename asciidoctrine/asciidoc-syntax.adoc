@@ -1402,6 +1402,35 @@ TODO
 ----
 label_bullet = { (!"::" ~ linechar) ~ "::" }
 labeled_list = { (label_bullet ~ list_element)+ }
+labeled_list_element = { label_bullet ~ NEWLINE? ~ labeled_content ~ (NEWLINE | EOI) }
+labeled_content = { (!NEWLINE ~ ANY)+ }
+labeled_list = { attribute_list? ~ labeled_list_element+ }
+----
+
+[[asciidoc_element_rules]]
+[source, rust]
+----
+Rule::labeled_list => {
+  let mut list = set_span(&element).element(Element::List(ListType::Bullet));
+  for part in element.into_inner() {
+    if part.as_rule() == Rule::attribute_list {
+      list = process_attribute_list(part, list);
+    } else {
+      if list.children.is_empty() {
+        let first = set_span(&part);
+        list.content = &list.content[first.start - list.start..];
+        list.start = first.start;
+        list.start_line = first.start_line;
+        list.start_col = first.start_col;
+      }
+      if let Some(item) = process_element(part, source, env) {
+        list.children.push(item);
+      }
+    }
+  }
+  Some(list)
+},
+},
 ----
 
 == Links
