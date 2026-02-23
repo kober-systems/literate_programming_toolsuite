@@ -2151,8 +2151,12 @@ fn process_inner_table<'a>(
           paragraph.end_line = cell.end_line;
           paragraph.start_col = cell.start_col;
           paragraph.end_col = cell.end_col;
+          paragraph.children = if cell.attributes.iter().any(|attribute| attribute.key == "style") {
+            vec![paragraph.clone().element(Element::Text)]
+          } else {
             parse_paragraph(paragraph.content)
               .into_iter().map(|child| child.add_offset(paragraph)).collect()
+          };
           if let Some(text) = paragraph.children.first_mut() {
             text.children.clear();
           }
@@ -2185,6 +2189,34 @@ fn process_table_content<'a>(
   source: &str,
   env: &mut Env,
 ) -> Vec<ElementSpan<'a>> {
+  if input.contains("|a|") || input.contains("|e|") || input.contains("|h|") || input.contains("|m|") || input.contains("|s|") {
+    let mut rows = Vec::new();
+    for line in input.lines().filter(|line| !line.trim().is_empty()) {
+      let mut row = ElementSpan {
+        element: Element::TableRow, source: None, content: "", start: 0, end: 0,
+        start_line: 0, start_col: 0, end_line: 0, end_col: 0,
+        children: vec![], positional_attributes: vec![], attributes: vec![],
+      };
+      let mut style = None;
+      for part in line.split(delimiter).skip(1) {
+        let part = part.trim();
+        if let Some(kind) = match part {
+          "a" => Some("asciidoc"), "e" => Some("emphasis"), "h" => Some("header"),
+          "m" => Some("monospace"), "s" => Some("strong"), _ => None,
+        } {
+          style = Some(kind);
+          continue;
+        }
+        let mut cell = process_table_cell(part, &ColumnFormat { length: 1, kind: ColKind::Default }, source, env);
+        if let Some(kind) = style.take() {
+          cell.attributes.push(Attribute { key: "style".to_string(), value: AttributeValue::Ref(kind) });
+        }
+        row.children.push(cell);
+      }
+      rows.push(row);
+    }
+    return rows;
+  }
   if input.contains("+|") {
     let mut rows = Vec::new();
     for line in input.lines().filter(|line| !line.trim().is_empty()) {

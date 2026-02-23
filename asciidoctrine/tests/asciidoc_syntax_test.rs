@@ -2746,6 +2746,31 @@ fn parse_table_with_alignment() -> Result<()> {
   Ok(())
 }
 
+#[test]
+fn parse_table_with_cell_styles() -> Result<()> {
+  let input = r#"|===
+|Normal |a|AsciiDoc content with *bold* |h|Header cell
+|e|Emphasized |m|Monospaced |s|Strong
+|===
+"#;
+
+  let reader = AsciidocReader::new();
+  let opts = options::Opts::parse_from(vec![""].into_iter());
+  let mut env = util::Env::Cache(util::Cache::new());
+  let ast = reader.parse(input, &opts, &mut env)?;
+
+  assert_eq!(expected_ast(input, vec![
+    expected_piece(input, input.trim_end(), Element::Table)
+      .add_child(expected_cell_attribute(expected_cell_attribute(
+        expected_table_row(input, "|Normal |a|AsciiDoc content with *bold* |h|Header cell", &["Normal", "AsciiDoc content with *bold*", "Header cell"]),
+        1, "style", "asciidoc"), 2, "style", "header"))
+      .add_child(expected_cell_attribute(expected_cell_attribute(expected_cell_attribute(
+        expected_table_row(input, "|e|Emphasized |m|Monospaced |s|Strong", &["Emphasized", "Monospaced", "Strong"]),
+        0, "style", "emphasis"), 1, "style", "monospace"), 2, "style", "strong")),
+  ]), ast);
+  Ok(())
+}
+
 
 // --------------------------------------------------------------------------
 // Helper functions
