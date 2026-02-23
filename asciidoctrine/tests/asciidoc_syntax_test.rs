@@ -2206,6 +2206,46 @@ ____
   Ok(())
 }
 
+// --------------------------------------------------------------------------
+// Inline Formatting - Subscript/Superscript
+// --------------------------------------------------------------------------
+
+#[test]
+fn parse_subscript() -> Result<()> {
+  let input = r#"The water molecule is H~2~O.
+"#;
+
+  let reader = AsciidocReader::new();
+  let opts = options::Opts::parse_from(vec![""].into_iter());
+  let mut env = util::Env::Cache(util::Cache::new());
+  let ast = reader.parse(input, &opts, &mut env)?;
+
+  assert_eq!(expected_ast(input, vec![expected_inline_paragraph(input, input.trim_end(), vec![
+    expected_piece(input, "The water molecule is H", Element::Text),
+    expected_styled(input, "~2~", "subscript", "2"),
+    expected_span(input, input.find("~2~").unwrap() + 3, "O.", Element::Text),
+  ])]), ast);
+  Ok(())
+}
+
+#[test]
+fn parse_superscript() -> Result<()> {
+  let input = r#"Einstein's equation is E=mc^2^.
+"#;
+
+  let reader = AsciidocReader::new();
+  let opts = options::Opts::parse_from(vec![""].into_iter());
+  let mut env = util::Env::Cache(util::Cache::new());
+  let ast = reader.parse(input, &opts, &mut env)?;
+
+  assert_eq!(expected_ast(input, vec![expected_inline_paragraph(input, input.trim_end(), vec![
+    expected_piece(input, "Einstein's equation is E=mc", Element::Text),
+    expected_styled(input, "^2^", "superscript", "2"),
+    expected_piece(input, ".", Element::Text),
+  ])]), ast);
+  Ok(())
+}
+
 
 // --------------------------------------------------------------------------
 // Helper functions
