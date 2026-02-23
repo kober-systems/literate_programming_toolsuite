@@ -3406,6 +3406,74 @@ Later: footnoteref:[ref1]
   Ok(())
 }
 
+// --------------------------------------------------------------------------
+// Title Levels
+// --------------------------------------------------------------------------
+
+#[test]
+fn parse_all_setext_title_levels() -> Result<()> {
+  let input = r#"Level 1
+=======
+
+Level 2
+-------
+
+Level 3
+~~~~~~~
+
+Level 4
+^^^^^^^
+"#;
+
+  let reader = AsciidocReader::new();
+  let opts = options::Opts::parse_from(vec![""].into_iter());
+  let mut env = util::Env::Cache(util::Cache::new());
+  let ast = reader.parse(input, &opts, &mut env)?;
+
+  assert_eq!(expected_ast(input, vec![
+    expected_piece(input, "Level 1\n=======", Element::Title { level: 1 })
+      .add_attribute(expected_attribute("name", "Level 1")),
+    expected_piece(input, "Level 2\n-------", Element::Title { level: 2 })
+      .add_attribute(expected_attribute("name", "Level 2")),
+    expected_piece(input, "Level 3\n~~~~~~~", Element::Title { level: 3 })
+      .add_attribute(expected_attribute("name", "Level 3")),
+    expected_piece(input, "Level 4\n^^^^^^^", Element::Title { level: 4 })
+      .add_attribute(expected_attribute("name", "Level 4")),
+  ]), ast);
+  Ok(())
+}
+
+#[test]
+fn parse_all_atx_title_levels() -> Result<()> {
+  let input = r#"= Level 1
+== Level 2
+=== Level 3
+==== Level 4
+===== Level 5
+====== Level 6
+"#;
+
+  let reader = AsciidocReader::new();
+  let opts = options::Opts::parse_from(vec![""].into_iter());
+  let mut env = util::Env::Cache(util::Cache::new());
+  let ast = reader.parse(input, &opts, &mut env)?;
+
+  assert_eq!(expected_ast(input, vec![
+    expected_piece(input, "= Level 1", Element::Title { level: 1 })
+      .add_attribute(expected_attribute("name", "Level 1")),
+    expected_piece(input, "== Level 2", Element::Title { level: 2 })
+      .add_attribute(expected_attribute("name", "Level 2")),
+    expected_piece(input, "=== Level 3", Element::Title { level: 3 })
+      .add_attribute(expected_attribute("name", "Level 3")),
+    expected_piece(input, "==== Level 4", Element::Title { level: 4 })
+      .add_attribute(expected_attribute("name", "Level 4")),
+    expected_piece(input, "===== Level 5", Element::Title { level: 5 })
+      .add_attribute(expected_attribute("name", "Level 5")),
+    expected_piece(input, "====== Level 6", Element::Title { level: 6 })
+      .add_attribute(expected_attribute("name", "Level 6")),
+  ]), ast);
+  Ok(())
+}
 
 // --------------------------------------------------------------------------
 // Helper functions
