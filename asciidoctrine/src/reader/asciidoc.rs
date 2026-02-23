@@ -229,6 +229,22 @@ fn process_element<'a>(
       Some(item)
     },
     Rule::image_block => Some(process_image(element, env)),
+    Rule::media_block => {
+      let kind = if element.as_str().starts_with("video::") { "video" } else { "audio" };
+      let mut media = base.element(Element::ExternalContent).add_attribute(Attribute {
+        key: "type".to_string(), value: AttributeValue::Ref(kind),
+      });
+      for part in element.into_inner() {
+        match part.as_rule() {
+          Rule::path => media = media.add_attribute(Attribute {
+            key: "src".to_string(), value: AttributeValue::Ref(part.as_str()),
+          }),
+          Rule::inline_attribute_list => media = process_inline_attribute_list(part, media),
+          _ => {}
+        }
+      }
+      Some(media)
+    },
     Rule::include_macro => Some(process_include(element, source, env)),
     Rule::horizontal_rule | Rule::page_break => Some(base.element(Element::ExternalContent).add_attribute(Attribute {
       key: "kind".to_string(),
@@ -290,7 +306,7 @@ fn process_inline_attribute_list<'a>(
               .to_string();
             let value = rules
               .find_map(|sub| match sub.as_rule() {
-                Rule::attribute_value => Some(sub.into_inner().concat()),
+                Rule::attribute_value => Some(sub.as_str().trim_matches('"').to_string()),
                 _ => None,
               })
               .unwrap();

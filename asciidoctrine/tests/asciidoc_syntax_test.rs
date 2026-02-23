@@ -2821,6 +2821,31 @@ fn parse_table_with_caption() -> Result<()> {
   Ok(())
 }
 
+// --------------------------------------------------------------------------
+// Macros - Video and Audio
+// --------------------------------------------------------------------------
+
+#[test]
+fn parse_video_macro() -> Result<()> {
+  let input = r#"video::video.mp4[width=640, start=60, options=autoplay]
+"#;
+
+  let reader = AsciidocReader::new();
+  let opts = options::Opts::parse_from(vec![""].into_iter());
+  let mut env = util::Env::Cache(util::Cache::new());
+  let ast = reader.parse(input, &opts, &mut env)?;
+
+  assert_eq!(expected_ast(input, vec![
+    expected_piece(input, input.trim_end(), Element::ExternalContent)
+      .add_attribute(expected_attribute("type", "video"))
+      .add_attribute(expected_attribute("src", "video.mp4"))
+      .add_attribute(expected_attribute("width", "640"))
+      .add_attribute(expected_attribute("start", "60"))
+      .add_attribute(expected_attribute("options", "autoplay")),
+  ]), ast);
+  Ok(())
+}
+
 
 // --------------------------------------------------------------------------
 // Helper functions

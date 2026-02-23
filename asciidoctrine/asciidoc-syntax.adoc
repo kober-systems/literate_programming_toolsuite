@@ -272,6 +272,7 @@ block = {
   // stem |
   // verse |
   image_block |
+  media_block |
   include_macro |
   horizontal_rule |
   page_break |
@@ -1801,6 +1802,7 @@ Um Bilder einzubinden verwenden wir die übliche Syntax für Macros mit dem Schl
 ----
 image_block = { anchor* ~ image }
 image = { "image::" ~ (url | path) ~ inline_attribute_list }
+media_block = { ("video::" | "audio::") ~ path ~ inline_attribute_list }
 ----
 
 [%collapsible]
@@ -1810,6 +1812,22 @@ image = { "image::" ~ (url | path) ~ inline_attribute_list }
 [source, rust]
 ----
 Rule::image_block => Some(process_image(element, env)),
+Rule::media_block => {
+  let kind = if element.as_str().starts_with("video::") { "video" } else { "audio" };
+  let mut media = base.element(Element::ExternalContent).add_attribute(Attribute {
+    key: "type".to_string(), value: AttributeValue::Ref(kind),
+  });
+  for part in element.into_inner() {
+    match part.as_rule() {
+      Rule::path => media = media.add_attribute(Attribute {
+        key: "src".to_string(), value: AttributeValue::Ref(part.as_str()),
+      }),
+      Rule::inline_attribute_list => media = process_inline_attribute_list(part, media),
+      _ => {}
+    }
+  }
+  Some(media)
+},
 Rule::horizontal_rule | Rule::page_break => Some(base.element(Element::ExternalContent).add_attribute(Attribute {
   key: "kind".to_string(),
   value: AttributeValue::Ref(if element.as_rule() == Rule::page_break { "page-break" } else { "horizontal-rule" }),
