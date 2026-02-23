@@ -3206,6 +3206,44 @@ And monospace with *bold* inside: `some *bold* code`.
   Ok(())
 }
 
+// --------------------------------------------------------------------------
+// Document Attributes
+// --------------------------------------------------------------------------
+
+#[test]
+fn parse_document_attributes() -> Result<()> {
+  let input = r#":toc:
+:numbered:
+:toclevels: 3
+:imagesdir: ./images
+:icons: font
+
+= Document Title
+
+Content here.
+"#;
+
+  let reader = AsciidocReader::new();
+  let opts = options::Opts::parse_from(vec![""].into_iter());
+  let mut env = util::Env::Cache(util::Cache::new());
+  let ast = reader.parse(input, &opts, &mut env)?;
+
+  assert_eq!(AST {
+    content: input,
+    attributes: vec![
+      expected_attribute("toc", ""), expected_attribute("numbered", ""),
+      expected_attribute("toclevels", "3"), expected_attribute("imagesdir", "./images"),
+      expected_attribute("icons", "font"),
+    ],
+    elements: vec![
+      expected_piece(input, "= Document Title", Element::Title { level: 1 })
+        .add_attribute(expected_attribute("name", "Document Title")),
+      expected_paragraph(input, "Content here."),
+    ],
+  }, ast);
+  Ok(())
+}
+
 
 // --------------------------------------------------------------------------
 // Helper functions

@@ -36,6 +36,7 @@ impl crate::Reader for AsciidocReader {
     let mut elements = Vec::new();
 
     let mut defined = std::collections::HashMap::<String, &'a str>::new();
+    let mut header_attributes = input.lines().any(|line| line.starts_with("= "));
     let mut counters = std::collections::HashMap::<&str, usize>::new();
     for element in ast {
       let element = if element.as_rule() == Rule::block {
@@ -80,7 +81,12 @@ impl crate::Reader for AsciidocReader {
           if let AttributeValue::Ref(value) = attribute.value {
             defined.insert(attribute.key.clone(), value);
           }
+          if header_attributes {
+            attributes.push(attribute.clone());
+            continue;
+          }
         } else {
+          header_attributes = false;
           if matches!(element.element, Element::Title { level: 1 }) {
             if let Some(Attribute { value: AttributeValue::Ref(title), .. }) =
               element.attributes.iter().find(|attribute| attribute.key == "name") {
