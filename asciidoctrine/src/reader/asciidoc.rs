@@ -549,25 +549,36 @@ fn parse_paragraph<'a>(content: &'a str) -> Vec<ElementSpan<'a>> {
 fn process_paragraph<'a>(element: Pair<'a, asciidoc::Rule>) -> ElementSpan<'a> {
   let mut base = from_element(&element, Element::Paragraph);
 
+  let mut body = None;
+  let mut has_attribute_list = false;
   for subelement in element.clone().into_inner() {
     match subelement.as_rule() {
       Rule::anchor => base = process_anchor(subelement, base),
+      Rule::attribute_list => {
+        base = process_attribute_list(subelement, base);
+        has_attribute_list = true;
+      }
       Rule::paragraph_content => {
-        let attributes = base.attributes;
-        base = from_element(&subelement, Element::Paragraph);
-        base.attributes = attributes;
+        let origin = from_element(&subelement, Element::Paragraph);
+        body = Some(origin.clone());
+        if !has_attribute_list {
+          let attributes = base.attributes;
+          base = origin;
+          base.attributes = attributes;
+        }
       }
       _ => (),
     }
   }
 
-  base.children = parse_paragraph(base.content)
+  let origin = body.as_ref().unwrap_or(&base);
+  base.children = parse_paragraph(origin.content)
     .into_iter()
     .map(|mut child| {
       for nested in &mut child.children {
-        *nested = nested.clone().add_offset(&base);
+        *nested = nested.clone().add_offset(origin);
       }
-      child.add_offset(&base)
+      child.add_offset(origin)
     })
     .collect();
 
@@ -631,6 +642,15 @@ fn process_inline<'a>(element: Pair<'a, asciidoc::Rule>, base: ElementSpan<'a>) 
         base
       }
       Rule::attribute_reference => base.element(Element::Text),
+      Rule::quoted => {
+        let raw = element.as_str();
+        let (prefix, content) = raw.split_once("]#").unwrap();
+        let role = prefix.strip_prefix("[.").unwrap_or(prefix.trim_start_matches('['));
+        base.element(Element::Styled)
+          .add_attribute(Attribute { key: "style".to_string(), value: AttributeValue::Ref("mark") })
+          .add_attribute(Attribute { key: "content".to_string(), value: AttributeValue::String(content.trim_end_matches('#').to_string()) })
+          .add_attribute(Attribute { key: "role".to_string(), value: AttributeValue::Ref(role) })
+      }
       Rule::inline_passthrough => {
         let fence = if element.as_str().starts_with("+++") { 3 } else { 2 };
         let content = &element.as_str()[fence..element.as_str().len() - fence];

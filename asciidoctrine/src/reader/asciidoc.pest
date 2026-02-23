@@ -85,7 +85,7 @@ page_break = { "<<<" ~ &(NEWLINE | EOI) }
 admonition = { admonition_type ~ ":" ~ line }
 admonition_type = @{ "NOTE" | "TIP" | "IMPORTANT" | "WARNING" | "CAUTION" }
 
-paragraph = { anchor* ~ paragraph_content }
+paragraph = { anchor* ~ attribute_list? ~ paragraph_content }
 paragraph_content = ${ (!empty_lines ~ !EOI ~ ANY)+ }
 
 list = { bullet_list | numbered_list | labeled_list }

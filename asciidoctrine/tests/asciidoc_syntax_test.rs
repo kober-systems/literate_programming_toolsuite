@@ -3337,6 +3337,35 @@ Or use $$<raw>content$$ for raw text.
   Ok(())
 }
 
+// --------------------------------------------------------------------------
+// Custom Roles/Styles
+// --------------------------------------------------------------------------
+
+#[test]
+fn parse_custom_role() -> Result<()> {
+  let input = r#"[.custom-class]#styled text#
+
+[role="special"]
+This paragraph has a role.
+"#;
+
+  let reader = AsciidocReader::new();
+  let opts = options::Opts::parse_from(vec![""].into_iter());
+  let mut env = util::Env::Cache(util::Cache::new());
+  let ast = reader.parse(input, &opts, &mut env)?;
+
+  assert_eq!(expected_ast(input, vec![
+    expected_inline_paragraph(input, "[.custom-class]#styled text#", vec![
+      expected_styled(input, "[.custom-class]#styled text#", "mark", "styled text")
+        .add_attribute(expected_attribute("role", "custom-class")),
+    ]),
+    expected_piece(input, "[role=\"special\"]\nThis paragraph has a role.", Element::Paragraph)
+      .add_attribute(expected_attribute("role", "special"))
+      .add_child(expected_piece(input, "This paragraph has a role.", Element::Text)),
+  ]), ast);
+  Ok(())
+}
+
 
 // --------------------------------------------------------------------------
 // Helper functions
