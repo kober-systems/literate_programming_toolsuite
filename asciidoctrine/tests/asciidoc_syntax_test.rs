@@ -3268,6 +3268,40 @@ endif::[]
   Ok(())
 }
 
+// --------------------------------------------------------------------------
+// Inter-document Cross-References
+// --------------------------------------------------------------------------
+
+#[test]
+fn parse_interdocument_xref() -> Result<()> {
+  let input = r#"See <<other.adoc#section,Section in Other Document>>.
+
+Also check out <<../parent/doc.adoc#intro>>.
+"#;
+
+  let reader = AsciidocReader::new();
+  let opts = options::Opts::parse_from(vec![""].into_iter());
+  let mut env = util::Env::Cache(util::Cache::new());
+  let ast = reader.parse(input, &opts, &mut env)?;
+
+  assert_eq!(expected_ast(input, vec![
+    expected_inline_paragraph(input, "See <<other.adoc#section,Section in Other Document>>.", vec![
+      expected_piece(input, "See ", Element::Text),
+      expected_piece(input, "<<other.adoc#section,Section in Other Document>>", Element::XRef)
+        .add_attribute(expected_attribute("id", "other.adoc#section"))
+        .add_positional_attribute(AttributeValue::Ref("Section in Other Document")),
+      expected_span(input, input.find("<<other.adoc#section,Section in Other Document>>").unwrap() + "<<other.adoc#section,Section in Other Document>>".len(), ".", Element::Text),
+    ]),
+    expected_inline_paragraph(input, "Also check out <<../parent/doc.adoc#intro>>.", vec![
+      expected_piece(input, "Also check out ", Element::Text),
+      expected_piece(input, "<<../parent/doc.adoc#intro>>", Element::XRef)
+        .add_attribute(expected_attribute("id", "../parent/doc.adoc#intro")),
+      expected_span(input, input.rfind('.').unwrap(), ".", Element::Text),
+    ]),
+  ]), ast);
+  Ok(())
+}
+
 
 // --------------------------------------------------------------------------
 // Helper functions

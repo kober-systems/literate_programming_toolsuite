@@ -730,7 +730,7 @@ fn process_xref<'a>(element: Pair<'a, asciidoc::Rule>, base: ElementSpan<'a>) ->
     .into_inner()
     .fold(base.element(Element::XRef), |base, element| {
       match element.as_rule() {
-        Rule::identifier => base.add_attribute(Attribute {
+        Rule::xref_target => base.add_attribute(Attribute {
           key: "id".to_string(),
           value: AttributeValue::Ref(element.as_str()),
         }),
@@ -739,12 +739,19 @@ fn process_xref<'a>(element: Pair<'a, asciidoc::Rule>, base: ElementSpan<'a>) ->
       }
     });
 
-  match concat_elements(element, Rule::word, " ") {
-    Some(content) => base.add_attribute(Attribute {
-      key: "content".to_string(),
-      value: AttributeValue::String(content),
-    }),
-    None => base,
+  if base.get_attribute("id").is_some_and(|id| id.contains('#') || id.contains('/')) {
+    if let Some((_, label)) = element.as_str().strip_suffix(">>").and_then(|s| s.split_once(',')) {
+      return base.add_positional_attribute(AttributeValue::Ref(label.trim()));
+    }
+    base
+  } else {
+    match concat_elements(element, Rule::word, " ") {
+      Some(content) => base.add_attribute(Attribute {
+        key: "content".to_string(),
+        value: AttributeValue::String(content),
+      }),
+      None => base,
+    }
   }
 }
 

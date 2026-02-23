@@ -255,7 +255,8 @@ proto = ${ ("http" ~ "s"?) |
            "git"
          }
 
-xref = !{ "<<" ~ identifier ~ (NEWLINE? ~ "," ~ NEWLINE? ~ word+)? ~ ">>" }
+xref = !{ "<<" ~ xref_target ~ (NEWLINE? ~ "," ~ NEWLINE? ~ word+)? ~ ">>" }
+xref_target = @{ (ASCII_ALPHANUMERIC | "_" | "-" | "." | "/" | "#")+ }
 
 footnote = { "footnote:" ~ inline_attribute_list }
 footnoteref = { "footnoteref:" ~ inline_attribute_list }
