@@ -2126,6 +2126,33 @@ It can contain multiple paragraphs.
   Ok(())
 }
 
+// --------------------------------------------------------------------------
+// Open Blocks
+// --------------------------------------------------------------------------
+
+#[test]
+fn parse_open_block() -> Result<()> {
+  let input = r#"--
+This is an open block.
+
+It can contain any content.
+--
+"#;
+
+  let reader = AsciidocReader::new();
+  let opts = options::Opts::parse_from(vec![""].into_iter());
+  let mut env = util::Env::Cache(util::Cache::new());
+  let ast = reader.parse(input, &opts, &mut env)?;
+
+  assert_eq!(expected_ast(input, vec![
+    expected_piece(input, input.trim_end(), Element::TypedBlock { kind: BlockType::Example })
+      .add_attribute(expected_attribute("content", "This is an open block.\n\nIt can contain any content."))
+      .add_child(expected_paragraph(input, "This is an open block."))
+      .add_child(expected_paragraph(input, "It can contain any content.")),
+  ]), ast);
+  Ok(())
+}
+
 
 // --------------------------------------------------------------------------
 // Helper functions

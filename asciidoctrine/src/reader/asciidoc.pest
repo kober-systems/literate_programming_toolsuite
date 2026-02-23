@@ -34,7 +34,7 @@ delimited_block = {
     //delimited_fenced |
     //delimited_listing |
     delimited_literal |
-    //delimited_open |
+    delimited_open |
     //delimited_passthrough |
     delimited_quote |
     delimited_sidebar |
@@ -143,6 +143,12 @@ delimited_quote = {
 
 delimited_sidebar = {
   PUSH("*"{4,}) ~ NEWLINE ~
+  delimited_inner ~
+  NEWLINE ~ POP ~ &(NEWLINE | EOI)
+}
+
+delimited_open = {
+  PUSH("--") ~ NEWLINE ~
   delimited_inner ~
   NEWLINE ~ POP ~ &(NEWLINE | EOI)
 }
