@@ -197,6 +197,7 @@ inline = {
   attribute_reference |
   replacement |
   comment |
+  inline_image |
   link |
   strong |
   emphasized |
@@ -230,6 +231,8 @@ superscript = ${ "^" ~ (!"^" ~ linechar)+ ~ "^" }
 highlight = ${ "#" ~ (!"#" ~ linechar)+ ~ "#" }
 
 continuation = { NEWLINE ~ "+" ~ NEWLINE }
+
+inline_image = { "image:" ~ path ~ inline_attribute_list }
 
 link = ${ url ~ inline_attribute_list? }
 url = ${proto ~ "://" ~ path}

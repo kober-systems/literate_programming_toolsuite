@@ -2487,6 +2487,30 @@ And another {counter:mycounter}.
   Ok(())
 }
 
+// --------------------------------------------------------------------------
+// Inline Images
+// --------------------------------------------------------------------------
+
+#[test]
+fn parse_inline_image() -> Result<()> {
+  let input = r#"This paragraph has an image:logo.png[Logo] inline.
+"#;
+
+  let reader = AsciidocReader::new();
+  let opts = options::Opts::parse_from(vec![""].into_iter());
+  let mut env = util::Env::Cache(util::Cache::new());
+  let ast = reader.parse(input, &opts, &mut env)?;
+
+  assert_eq!(expected_ast(input, vec![expected_inline_paragraph(input, input.trim_end(), vec![
+    expected_piece(input, "This paragraph has an ", Element::Text),
+    expected_piece(input, "image:logo.png[Logo]", Element::Image)
+      .add_attribute(expected_attribute("src", "logo.png"))
+      .add_positional_attribute(AttributeValue::Ref("Logo")),
+    expected_piece(input, " inline.", Element::Text),
+  ])]), ast);
+  Ok(())
+}
+
 
 // --------------------------------------------------------------------------
 // Helper functions

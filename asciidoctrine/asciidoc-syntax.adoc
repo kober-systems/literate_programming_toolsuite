@@ -29,6 +29,7 @@ inline = {
   attribute_reference |
   replacement |
   comment |
+  inline_image |
   link |
   strong |
   emphasized |
@@ -1483,6 +1484,14 @@ Rule::replacement => base.element(Element::Styled)
       _ => unreachable!(),
     }.to_string()),
   }),
+Rule::inline_image => element.into_inner().fold(base.element(Element::Image), |base, part| match part.as_rule() {
+  Rule::path => base.add_attribute(Attribute {
+    key: "src".to_string(),
+    value: AttributeValue::Ref(part.as_str()),
+  }),
+  Rule::inline_attribute_list => process_inline_attribute_list(part, base),
+  _ => base,
+}),
 Rule::link => process_link(element, base),
 ----
 
@@ -1611,6 +1620,8 @@ break_marker = @{ "+" ~ NEWLINE }
 
 replacement = @{ "(C)" | "(TM)" | "->" | "<-" | "..." | "--" }
 highlight = ${ "#" ~ (!"#" ~ linechar)+ ~ "#" }
+inline_image = { "image:" ~ path ~ inline_attribute_list }
+
 footnote = { "footnote:" ~ inline_attribute_list }
 footnoteref = { "footnoteref:" ~ inline_attribute_list }
 

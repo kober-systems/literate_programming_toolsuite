@@ -481,6 +481,14 @@ fn process_inline<'a>(element: Pair<'a, asciidoc::Rule>, base: ElementSpan<'a>) 
             _ => unreachable!(),
           }.to_string()),
         }),
+      Rule::inline_image => element.into_inner().fold(base.element(Element::Image), |base, part| match part.as_rule() {
+        Rule::path => base.add_attribute(Attribute {
+          key: "src".to_string(),
+          value: AttributeValue::Ref(part.as_str()),
+        }),
+        Rule::inline_attribute_list => process_inline_attribute_list(part, base),
+        _ => base,
+      }),
       Rule::link => process_link(element, base),
       Rule::xref => process_xref(element, base),
       Rule::footnote | Rule::footnoteref => process_footnote(element, base),
