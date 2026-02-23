@@ -2694,6 +2694,31 @@ fn parse_table_with_header() -> Result<()> {
   Ok(())
 }
 
+#[test]
+fn parse_table_with_colspan_rowspan() -> Result<()> {
+  let input = r#"|===
+|Cell 1.1 2+|Spans 2 columns
+|Cell 2.1 |Cell 2.2 |Cell 2.3
+.2+|Spans 2 rows |Cell 3.2 |Cell 3.3
+|Cell 4.2 |Cell 4.3
+|===
+"#;
+
+  let reader = AsciidocReader::new();
+  let opts = options::Opts::parse_from(vec![""].into_iter());
+  let mut env = util::Env::Cache(util::Cache::new());
+  let ast = reader.parse(input, &opts, &mut env)?;
+
+  assert_eq!(expected_ast(input, vec![
+    expected_piece(input, input.trim_end(), Element::Table)
+      .add_child(expected_cell_attribute(expected_table_row(input, "|Cell 1.1 2+|Spans 2 columns", &["Cell 1.1", "Spans 2 columns"]), 1, "colspan", "2"))
+      .add_child(expected_table_row(input, "|Cell 2.1 |Cell 2.2 |Cell 2.3", &["Cell 2.1", "Cell 2.2", "Cell 2.3"]))
+      .add_child(expected_cell_attribute(expected_table_row(input, ".2+|Spans 2 rows |Cell 3.2 |Cell 3.3", &["Spans 2 rows", "Cell 3.2", "Cell 3.3"]), 0, "rowspan", "2"))
+      .add_child(expected_table_row(input, "|Cell 4.2 |Cell 4.3", &["Cell 4.2", "Cell 4.3"])),
+  ]), ast);
+  Ok(())
+}
+
 
 // --------------------------------------------------------------------------
 // Helper functions

@@ -2173,6 +2173,54 @@ fn process_table_content<'a>(
   source: &str,
   env: &mut Env,
 ) -> Vec<ElementSpan<'a>> {
+  if input.contains("+|") {
+    let mut rows = Vec::new();
+    for line in input.lines().filter(|line| !line.trim().is_empty()) {
+      let mut row = ElementSpan {
+        element: Element::TableRow, source: None, content: "", start: 0, end: 0,
+        start_line: 0, start_col: 0, end_line: 0, end_col: 0,
+        children: vec![], positional_attributes: vec![], attributes: vec![],
+      };
+      let parts: Vec<&str> = line.split(delimiter).skip(1).collect();
+      for (index, part) in parts.iter().enumerate() {
+        let mut part = part.trim();
+        let mut span = None;
+        if index > 0 {
+          if let Some(count) = parts[index - 1].trim().split_whitespace().last().and_then(|word| word.strip_suffix('+')) {
+            if count.chars().all(|c| c.is_ascii_digit()) {
+              span = Some(("colspan", count));
+            }
+          }
+        }
+        if let Some((prefix, count)) = part.rsplit_once(' ') {
+          if count.strip_suffix('+').is_some_and(|n| n.chars().all(|c| c.is_ascii_digit())) {
+            part = prefix;
+          }
+        }
+        if let Some(prefix) = part.strip_prefix(|c: char| c.is_ascii_digit()) {
+          if part.contains('+') {
+            let digit = &part[..part.len() - prefix.len()];
+            span = Some(("colspan", digit));
+            part = prefix.trim_start_matches('+').trim();
+          }
+        }
+        let mut cell = process_table_cell(part, &ColumnFormat { length: 1, kind: ColKind::Default }, source, env);
+        if let Some((key, value)) = span {
+          cell.attributes.push(Attribute { key: key.to_string(), value: AttributeValue::Ref(value) });
+        }
+        row.children.push(cell);
+      }
+      if let Some(prefix) = line.strip_prefix('.') {
+        if let Some((count, _)) = prefix.split_once("+|") {
+          if let Some(cell) = row.children.first_mut() {
+            cell.attributes.push(Attribute { key: "rowspan".to_string(), value: AttributeValue::Ref(count) });
+          }
+        }
+      }
+      rows.push(row);
+    }
+    return rows;
+  }
   let mut cells = vec![];
   let mut cell_start: Option<usize> = None;
   let mut current_pos = 0;
