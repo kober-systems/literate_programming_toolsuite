@@ -200,6 +200,7 @@ inline = {
   hard_break |
   attribute_reference |
   keyboard_macro |
+  menu_macro |
   replacement |
   comment |
   inline_image |
@@ -220,6 +221,7 @@ inline_parser = ${ (inline | other_inline)* ~ EOI }
 
 attribute_reference = { "{" ~ ("counter:" ~ identifier | identifier) ~ "}" }
 keyboard_macro = { ("kbd:" | "btn:") ~ inline_attribute_list }
+menu_macro = { "menu:" ~ identifier ~ inline_attribute_list }
 
 hard_break = ${ " " ~ break_marker }
 break_marker = @{ "+" ~ NEWLINE }

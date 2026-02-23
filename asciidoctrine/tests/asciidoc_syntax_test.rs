@@ -2939,6 +2939,39 @@ fn parse_button_macro() -> Result<()> {
   Ok(())
 }
 
+#[test]
+fn parse_menu_macro() -> Result<()> {
+  let input = r#"Select menu:File[New > Document] to create a new file.
+
+Or use menu:Edit[Copy].
+"#;
+
+  let reader = AsciidocReader::new();
+  let opts = options::Opts::parse_from(vec![""].into_iter());
+  let mut env = util::Env::Cache(util::Cache::new());
+  let ast = reader.parse(input, &opts, &mut env)?;
+
+  assert_eq!(expected_ast(input, vec![
+    expected_inline_paragraph(input, "Select menu:File[New > Document] to create a new file.", vec![
+      expected_piece(input, "Select ", Element::Text),
+      expected_piece(input, "menu:File[New > Document]", Element::ExternalContent)
+        .add_attribute(expected_attribute("type", "menu"))
+        .add_attribute(expected_attribute("target", "File"))
+        .add_positional_attribute(AttributeValue::Ref("New > Document")),
+      expected_piece(input, " to create a new file.", Element::Text),
+    ]),
+    expected_inline_paragraph(input, "Or use menu:Edit[Copy].", vec![
+      expected_piece(input, "Or use ", Element::Text),
+      expected_piece(input, "menu:Edit[Copy]", Element::ExternalContent)
+        .add_attribute(expected_attribute("type", "menu"))
+        .add_attribute(expected_attribute("target", "Edit"))
+        .add_positional_attribute(AttributeValue::Ref("Copy")),
+      expected_span(input, input.rfind('.').unwrap(), ".", Element::Text),
+    ]),
+  ]), ast);
+  Ok(())
+}
+
 
 // --------------------------------------------------------------------------
 // Helper functions
