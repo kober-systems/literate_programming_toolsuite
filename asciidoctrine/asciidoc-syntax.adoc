@@ -474,8 +474,8 @@ delimited_block = {
     delimited_literal |
     //delimited_open |
     //delimited_passthrough |
-    //delimited_quote |
-    //delimited_sidebar |
+    delimited_quote |
+    delimited_sidebar |
     delimited_source |
     //delimited_stem |
     delimited_table |
@@ -486,6 +486,12 @@ delimited_block = {
 delimited_inner = @{ (!(NEWLINE ~ PEEK) ~ ANY)* }
 delimited_quote = {
   PUSH("_"{4,}) ~ NEWLINE ~
+  delimited_inner ~
+  NEWLINE ~ POP ~ &(NEWLINE | EOI)
+}
+
+delimited_sidebar = {
+  PUSH("*"{4,}) ~ NEWLINE ~
   delimited_inner ~
   NEWLINE ~ POP ~ &(NEWLINE | EOI)
 }
@@ -519,6 +525,7 @@ fn process_delimited_block<'a>(
       | Rule::delimited_source
       | Rule::delimited_literal
       | Rule::delimited_quote
+      | Rule::delimited_sidebar
       | Rule::delimited_example => process_delimited_inner(
         sub.clone(),
         base.element(Element::TypedBlock {
@@ -527,6 +534,7 @@ fn process_delimited_block<'a>(
             Rule::delimited_source | Rule::delimited_literal => BlockType::Listing,
             Rule::delimited_example => BlockType::Example,
             Rule::delimited_quote => BlockType::Quote,
+            Rule::delimited_sidebar => BlockType::Sidebar,
             _ => unreachable!(),
           },
         }),

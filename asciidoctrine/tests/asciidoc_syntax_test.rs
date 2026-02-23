@@ -2099,6 +2099,33 @@ ____
   Ok(())
 }
 
+// --------------------------------------------------------------------------
+// Sidebar Blocks
+// --------------------------------------------------------------------------
+
+#[test]
+fn parse_sidebar_block() -> Result<()> {
+  let input = r#".Optional Title
+****
+This is content in a sidebar.
+
+It can contain multiple paragraphs.
+****
+"#;
+
+  let reader = AsciidocReader::new();
+  let opts = options::Opts::parse_from(vec![""].into_iter());
+  let mut env = util::Env::Cache(util::Cache::new());
+  let ast = reader.parse(input, &opts, &mut env)?;
+
+  assert_eq!(expected_ast(input, vec![
+    expected_piece(input, input.trim_end(), Element::TypedBlock { kind: BlockType::Sidebar })
+      .add_attribute(expected_attribute("title", "Optional Title"))
+      .add_attribute(expected_attribute("content", "This is content in a sidebar.\n\nIt can contain multiple paragraphs.")),
+  ]), ast);
+  Ok(())
+}
+
 
 // --------------------------------------------------------------------------
 // Helper functions
