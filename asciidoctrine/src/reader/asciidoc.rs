@@ -738,6 +738,12 @@ fn process_include<'a>(
       _ => base,
     });
 
+  let mut base = base;
+  if let Some(value) = element.as_str().split("lines=").nth(1).and_then(|s| s.split([',', ']']).next()) {
+    if let Some(attribute) = base.attributes.iter_mut().find(|a| a.key == "lines") {
+      attribute.value = AttributeValue::Ref(value);
+    }
+  }
   let path = match base.get_attribute("path") {
     Some(path) => path,
     None => {
@@ -771,20 +777,35 @@ fn process_include<'a>(
     }
   };
 
+  let lines = base.get_attribute("lines").and_then(|range| {
+    let (start, end) = range.split_once("..")?;
+    Some((start.parse::<usize>().ok()?, end.parse::<usize>().ok()?))
+  });
   let include_el =
     match IncludeElement::from_parser(
       content,
       env,
-      &|content_ref, env| match AsciidocParser::parse(Rule::asciidoc, content_ref) {
+      &|content_ref, env| {
+        let selected = if let Some((start, end)) = lines {
+          let from = content_ref.split_inclusive('\n').take(start.saturating_sub(1)).map(str::len).sum::<usize>();
+          let len = content_ref[from..].split_inclusive('\n').take(end.saturating_sub(start) + 1).map(str::len).sum::<usize>();
+          &content_ref[from..from + len]
+        } else {
+          content_ref
+        };
+        match AsciidocParser::parse(Rule::asciidoc, selected) {
         Ok(ast) => {
           let mut elements = Vec::new();
           for element in ast {
-            if let Some(element) = process_element(element, &path, env) {
+            if let Some(mut element) = process_element(element, &path, env) {
+              if lines.is_some() {
+                element.source = Some(path.to_string());
+              }
               elements.push(element);
             }
           }
           Ok(AST {
-            content: content_ref,
+            content: selected,
             elements,
             attributes: vec![Attribute {
               key: "source".to_string(),
@@ -793,6 +814,7 @@ fn process_include<'a>(
           })
         }
         Err(e) => Err(format!("couldn't parse included file {} ({})", path, e)),
+        }
       },
     ) {
       Ok(inner_ast) => inner_ast,

@@ -974,3 +974,152 @@ This is some outro text.
   Ok(())
 }
 
+#[test]
+fn parse_include_with_lines() -> Result<()> {
+  let input = r#"Here's a code snippet:
+
+include::code.rs[lines=2..4]
+
+That was from the middle of the file.
+"#;
+
+  let included_file = r#"fn main() {
+    println!("Hello");
+    println!("World");
+    println!("!");
+}
+"#;
+
+  let expected_content = r#"    println!("Hello");
+    println!("World");
+    println!("!");
+"#;
+
+  let ast = AST {
+    content: input,
+    elements: vec![
+      ElementSpan {
+        source: None,
+        content: "Here's a code snippet:",
+        element: Element::Paragraph,
+        start: 0,
+        end: 22,
+        start_line: 1,
+        start_col: 1,
+        end_line: 1,
+        end_col: 23,
+        children: vec![ElementSpan {
+          source: None,
+          content: "Here's a code snippet:",
+          element: Element::Text,
+          start: 0,
+          end: 22,
+          start_line: 1,
+          start_col: 1,
+          end_line: 1,
+          end_col: 23,
+          children: Vec::new(),
+          positional_attributes: Vec::new(),
+          attributes: Vec::new(),
+        }],
+        positional_attributes: Vec::new(),
+        attributes: Vec::new(),
+      },
+      ElementSpan {
+        source: None,
+        content: "include::code.rs[lines=2..4]",
+        element: Element::IncludeElement(IncludeElement::from_data(
+          included_file.to_string(),
+          AST {
+            content: expected_content,
+            elements: vec![ElementSpan {
+              source: Some("code.rs".to_string()),
+              content: expected_content.trim(),
+              element: Element::Paragraph,
+              start: 4,
+              end: 64,
+              start_line: 1,
+              start_col: 5,
+              end_line: 3,
+              end_col: 19,
+              children: vec![ElementSpan {
+                source: None,
+                content: expected_content.trim(),
+                element: Element::Text,
+                start: 4,
+                end: 64,
+                start_line: 1,
+                start_col: 5,
+                end_line: 3,
+                end_col: 23,
+                children: Vec::new(),
+                positional_attributes: Vec::new(),
+                attributes: Vec::new(),
+              }],
+              positional_attributes: Vec::new(),
+              attributes: Vec::new(),
+            }],
+            attributes: vec![Attribute {
+              key: "source".to_string(),
+              value: AttributeValue::String("code.rs".to_string()),
+            }],
+          },
+        )),
+        start: 24,
+        end: 52,
+        start_line: 3,
+        start_col: 1,
+        end_line: 3,
+        end_col: 29,
+        children: Vec::new(),
+        positional_attributes: Vec::new(),
+        attributes: vec![
+          Attribute {
+            key: "path".to_string(),
+            value: AttributeValue::Ref("code.rs"),
+          },
+          Attribute {
+            key: "lines".to_string(),
+            value: AttributeValue::Ref("2..4"),
+          },
+        ],
+      },
+      ElementSpan {
+        source: None,
+        content: "That was from the middle of the file.",
+        element: Element::Paragraph,
+        start: 54,
+        end: 91,
+        start_line: 5,
+        start_col: 1,
+        end_line: 5,
+        end_col: 38,
+        children: vec![ElementSpan {
+          source: None,
+          content: "That was from the middle of the file.",
+          element: Element::Text,
+          start: 54,
+          end: 91,
+          start_line: 5,
+          start_col: 1,
+          end_line: 5,
+          end_col: 38,
+          children: Vec::new(),
+          positional_attributes: Vec::new(),
+          attributes: Vec::new(),
+        }],
+        positional_attributes: Vec::new(),
+        attributes: Vec::new(),
+      },
+    ],
+    attributes: Vec::new(),
+  };
+
+  let reader = AsciidocReader::new();
+  let opts = options::Opts::parse_from(vec![""].into_iter());
+  let mut env = util::Env::Cache(util::Cache::new());
+  env.write("code.rs", included_file)?;
+  assert_eq!(ast, reader.parse(input, &opts, &mut env)?);
+  Ok(())
+}
+
