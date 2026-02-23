@@ -2395,6 +2395,32 @@ fn parse_horizontal_rule_variants() -> Result<()> {
   Ok(())
 }
 
+// --------------------------------------------------------------------------
+// Page Breaks
+// --------------------------------------------------------------------------
+
+#[test]
+fn parse_page_break() -> Result<()> {
+  let input = r#"Content on page one.
+
+<<<
+
+Content on page two.
+"#;
+
+  let reader = AsciidocReader::new();
+  let opts = options::Opts::parse_from(vec![""].into_iter());
+  let mut env = util::Env::Cache(util::Cache::new());
+  let ast = reader.parse(input, &opts, &mut env)?;
+
+  assert_eq!(expected_ast(input, vec![
+    expected_paragraph(input, "Content on page one."),
+    expected_piece(input, "<<<", Element::ExternalContent).add_attribute(expected_attribute("kind", "page-break")),
+    expected_paragraph(input, "Content on page two."),
+  ]), ast);
+  Ok(())
+}
+
 
 // --------------------------------------------------------------------------
 // Helper functions

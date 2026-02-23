@@ -17,6 +17,7 @@ block = {
   image_block |
   include_macro |
   horizontal_rule |
+  page_break |
   list |
   attribute_entry_block |
   // Title is nearly the last because it could prevent correct match of others
@@ -76,6 +77,7 @@ setext_title_style = { ("="{4,} | "-"{4,} | "~"{4,} | "^"{4,} ) ~ &NEWLINE }
 atx_title_style = { "="+ }
 
 horizontal_rule = @{ ("'''" | "---" | "- - -" | "***" | "* * *") ~ &(NEWLINE | EOI) }
+page_break = { "<<<" ~ &(NEWLINE | EOI) }
 
 admonition = { admonition_type ~ ":" ~ line }
 admonition_type = @{ "NOTE" | "TIP" | "IMPORTANT" | "WARNING" | "CAUTION" }

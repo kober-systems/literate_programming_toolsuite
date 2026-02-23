@@ -130,9 +130,9 @@ fn process_element<'a>(
     ),
     Rule::image_block => Some(process_image(element, env)),
     Rule::include_macro => Some(process_include(element, source, env)),
-    Rule::horizontal_rule => Some(base.element(Element::ExternalContent).add_attribute(Attribute {
+    Rule::horizontal_rule | Rule::page_break => Some(base.element(Element::ExternalContent).add_attribute(Attribute {
       key: "kind".to_string(),
-      value: AttributeValue::Ref("horizontal-rule"),
+      value: AttributeValue::Ref(if element.as_rule() == Rule::page_break { "page-break" } else { "horizontal-rule" }),
     })),
     Rule::block => extract_inner_rule(element, source, env),
     Rule::inline => Some(process_inline(element, base)),
