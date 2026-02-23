@@ -2798,6 +2798,29 @@ AsciiDoctor,Ruby,asciidoctor
   Ok(())
 }
 
+#[test]
+fn parse_table_with_caption() -> Result<()> {
+  let input = r#".Table Caption
+|===
+|Cell 1 |Cell 2
+|Cell 3 |Cell 4
+|===
+"#;
+
+  let reader = AsciidocReader::new();
+  let opts = options::Opts::parse_from(vec![""].into_iter());
+  let mut env = util::Env::Cache(util::Cache::new());
+  let ast = reader.parse(input, &opts, &mut env)?;
+
+  assert_eq!(expected_ast(input, vec![
+    expected_piece(input, input.trim_end(), Element::Table)
+      .add_attribute(expected_attribute("title", "Table Caption"))
+      .add_child(expected_table_row(input, "|Cell 1 |Cell 2", &["Cell 1", "Cell 2"]))
+      .add_child(expected_table_row(input, "|Cell 3 |Cell 4", &["Cell 3", "Cell 4"])),
+  ]), ast);
+  Ok(())
+}
+
 
 // --------------------------------------------------------------------------
 // Helper functions
