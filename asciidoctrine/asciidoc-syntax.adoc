@@ -523,6 +523,9 @@ delimited_block = {
 }
 
 delimited_inner = @{ (!(NEWLINE ~ PEEK) ~ ANY)* }
+
+// Additional delimited block types
+
 delimited_quote = {
   PUSH("_"{4,}) ~ NEWLINE ~
   delimited_inner ~
@@ -1670,10 +1673,14 @@ nicht in den Haupttext gehört. Hier bieten sich Fußnoten an.
 [source, pest]
 ----
 attribute_reference = { "{" ~ ("counter:" ~ identifier | identifier) ~ "}" }
+inline_passthrough = { "+++" ~ (!"+++" ~ ANY)+ ~ "+++" | "$$" ~ (!"$$" ~ ANY)+ ~ "$$" }
+
 hard_break = ${ " " ~ break_marker }
 break_marker = @{ "+" ~ NEWLINE }
 
 replacement = @{ "(C)" | "(TM)" | "->" | "<-" | "..." | "--" }
+subscript = ${ "~" ~ (!"~" ~ linechar)+ ~ "~" }
+superscript = ${ "^" ~ (!"^" ~ linechar)+ ~ "^" }
 highlight = ${ "#" ~ (!"#" ~ linechar)+ ~ "#" }
 inline_image = { "image:" ~ path ~ inline_attribute_list }
 
