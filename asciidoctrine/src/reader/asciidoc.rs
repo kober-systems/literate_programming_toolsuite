@@ -246,6 +246,7 @@ fn process_delimited_block<'a>(
       Rule::delimited_comment
       | Rule::delimited_source
       | Rule::delimited_literal
+      | Rule::delimited_quote
       | Rule::delimited_example => process_delimited_inner(
         sub.clone(),
         base.element(Element::TypedBlock {
@@ -253,6 +254,7 @@ fn process_delimited_block<'a>(
             Rule::delimited_comment => BlockType::Comment,
             Rule::delimited_source | Rule::delimited_literal => BlockType::Listing,
             Rule::delimited_example => BlockType::Example,
+            Rule::delimited_quote => BlockType::Quote,
             _ => unreachable!(),
           },
         }),

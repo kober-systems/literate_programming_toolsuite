@@ -2052,6 +2052,53 @@ CAUTION: Caution text
   Ok(())
 }
 
+// --------------------------------------------------------------------------
+// Quote Blocks
+// --------------------------------------------------------------------------
+
+#[test]
+fn parse_quote_block() -> Result<()> {
+  let input = r#"[quote, Abraham Lincoln, Address delivered at the dedication of the Cemetery at Gettysburg]
+____
+Four score and seven years ago our fathers brought forth
+on this continent a new nation...
+____
+"#;
+
+  let reader = AsciidocReader::new();
+  let opts = options::Opts::parse_from(vec![""].into_iter());
+  let mut env = util::Env::Cache(util::Cache::new());
+  let ast = reader.parse(input, &opts, &mut env)?;
+
+  assert_eq!(expected_ast(input, vec![
+    expected_piece(input, input.trim_end(), Element::TypedBlock { kind: BlockType::Quote })
+      .add_positional_attribute(AttributeValue::Ref("quote"))
+      .add_positional_attribute(AttributeValue::Ref("Abraham Lincoln"))
+      .add_positional_attribute(AttributeValue::Ref("Address delivered at the dedication of the Cemetery at Gettysburg"))
+      .add_attribute(expected_attribute("content", "Four score and seven years ago our fathers brought forth\non this continent a new nation...")),
+  ]), ast);
+  Ok(())
+}
+
+#[test]
+fn parse_quote_block_without_attribution() -> Result<()> {
+  let input = r#"____
+A quote without attribution.
+____
+"#;
+
+  let reader = AsciidocReader::new();
+  let opts = options::Opts::parse_from(vec![""].into_iter());
+  let mut env = util::Env::Cache(util::Cache::new());
+  let ast = reader.parse(input, &opts, &mut env)?;
+
+  assert_eq!(expected_ast(input, vec![
+    expected_piece(input, input.trim_end(), Element::TypedBlock { kind: BlockType::Quote })
+      .add_attribute(expected_attribute("content", "A quote without attribution.")),
+  ]), ast);
+  Ok(())
+}
+
 
 // --------------------------------------------------------------------------
 // Helper functions
