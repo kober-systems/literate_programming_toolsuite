@@ -3006,6 +3006,36 @@ Click icon:download[] to download.
   Ok(())
 }
 
+// --------------------------------------------------------------------------
+// Conditional Inclusion
+// --------------------------------------------------------------------------
+
+#[test]
+fn parse_ifdef_directive() -> Result<()> {
+  let input = r#":backend-html5:
+
+ifdef::backend-html5[]
+This is shown for HTML output.
+endif::[]
+
+ifndef::backend-pdf[]
+This is shown for non-PDF output.
+endif::[]
+"#;
+
+  let reader = AsciidocReader::new();
+  let opts = options::Opts::parse_from(vec![""].into_iter());
+  let mut env = util::Env::Cache(util::Cache::new());
+  let ast = reader.parse(input, &opts, &mut env)?;
+
+  assert_eq!(expected_ast(input, vec![
+    expected_piece(input, ":backend-html5:", Element::Attribute(expected_attribute("backend-html5", ""))),
+    expected_paragraph(input, "This is shown for HTML output."),
+    expected_paragraph(input, "This is shown for non-PDF output."),
+  ]), ast);
+  Ok(())
+}
+
 
 // --------------------------------------------------------------------------
 // Helper functions

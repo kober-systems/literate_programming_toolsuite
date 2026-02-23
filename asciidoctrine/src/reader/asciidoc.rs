@@ -38,7 +38,28 @@ impl crate::Reader for AsciidocReader {
     let mut defined = std::collections::HashMap::new();
     let mut counters = std::collections::HashMap::<&str, usize>::new();
     for element in ast {
-      if let Some(mut element) = process_element(element, source.unwrap_or(""), env) {
+      let element = if element.as_rule() == Rule::block {
+        element.into_inner().next().unwrap()
+      } else {
+        element
+      };
+      let parsed = if element.as_rule() == Rule::conditional_block {
+        let enabled = element.as_str().starts_with("ifdef::");
+        let mut parts = element.into_inner();
+        let name = parts.next().unwrap();
+        let body = parts.next().unwrap();
+        if defined.contains_key(name.as_str()) == enabled {
+          let mut paragraph = from_element(&body, Element::Paragraph);
+          paragraph.children = parse_paragraph(body.as_str())
+            .into_iter().map(|child| child.add_offset(&paragraph)).collect();
+          Some(paragraph)
+        } else {
+          None
+        }
+      } else {
+        process_element(element, source.unwrap_or(""), env)
+      };
+      if let Some(mut element) = parsed {
         if let Element::Attribute(attribute) = &element.element {
           if let AttributeValue::Ref(value) = attribute.value {
             defined.insert(attribute.key.clone(), value);

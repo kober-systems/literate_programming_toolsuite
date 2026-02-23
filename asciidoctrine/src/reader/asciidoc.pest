@@ -16,6 +16,7 @@ block = {
   // verse |
   image_block |
   media_block |
+  conditional_block |
   include_macro |
   horizontal_rule |
   page_break |
@@ -114,6 +115,8 @@ labeled_list = { attribute_list? ~ labeled_list_element+ }
 image_block = { anchor* ~ image }
 image = { "image::" ~ (url | path) ~ inline_attribute_list }
 media_block = { ("video::" | "audio::") ~ path ~ inline_attribute_list }
+conditional_block = { ("ifdef::" | "ifndef::") ~ identifier ~ "[]" ~ NEWLINE ~ conditional_inner ~ NEWLINE ~ "endif::[]" }
+conditional_inner = @{ (!(NEWLINE ~ "endif::[]") ~ ANY)* }
 
 delimited_table = {
   PUSH(("|" | "!") ~ "="{3,}) ~ NEWLINE ~
