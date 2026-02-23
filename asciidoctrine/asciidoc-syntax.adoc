@@ -472,8 +472,8 @@ delimited_block = {
     //delimited_fenced |
     //delimited_listing |
     delimited_literal |
-    //delimited_open |
-    //delimited_passthrough |
+    delimited_open |
+    delimited_passthrough |
     delimited_quote |
     delimited_sidebar |
     delimited_source |
@@ -502,6 +502,11 @@ delimited_open = {
   NEWLINE ~ POP ~ &(NEWLINE | EOI)
 }
 
+delimited_passthrough = {
+  PUSH("+"{4,}) ~ NEWLINE ~
+  delimited_inner ~
+  NEWLINE ~ POP ~ &(NEWLINE | EOI)
+}
 ----
 
 [[asciidoc_element_rules]]
@@ -533,6 +538,7 @@ fn process_delimited_block<'a>(
       | Rule::delimited_quote
       | Rule::delimited_sidebar
       | Rule::delimited_open
+      | Rule::delimited_passthrough
       | Rule::delimited_example => process_delimited_inner(
         sub.clone(),
         base.element(Element::TypedBlock {
@@ -543,6 +549,7 @@ fn process_delimited_block<'a>(
             Rule::delimited_quote => BlockType::Quote,
             Rule::delimited_sidebar => BlockType::Sidebar,
             Rule::delimited_open => BlockType::Example,
+            Rule::delimited_passthrough => BlockType::Passtrough,
             _ => unreachable!(),
           },
         }),

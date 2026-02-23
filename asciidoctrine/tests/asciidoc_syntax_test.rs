@@ -2153,6 +2153,31 @@ It can contain any content.
   Ok(())
 }
 
+// --------------------------------------------------------------------------
+// Passthrough Blocks
+// --------------------------------------------------------------------------
+
+#[test]
+fn parse_passthrough_block() -> Result<()> {
+  let input = r#"++++
+<div class="custom">
+  <p>Raw HTML content</p>
+</div>
+++++
+"#;
+
+  let reader = AsciidocReader::new();
+  let opts = options::Opts::parse_from(vec![""].into_iter());
+  let mut env = util::Env::Cache(util::Cache::new());
+  let ast = reader.parse(input, &opts, &mut env)?;
+
+  assert_eq!(expected_ast(input, vec![
+    expected_piece(input, input.trim_end(), Element::TypedBlock { kind: BlockType::Passtrough })
+      .add_attribute(expected_attribute("content", "<div class=\"custom\">\n  <p>Raw HTML content</p>\n</div>")),
+  ]), ast);
+  Ok(())
+}
+
 
 // --------------------------------------------------------------------------
 // Helper functions

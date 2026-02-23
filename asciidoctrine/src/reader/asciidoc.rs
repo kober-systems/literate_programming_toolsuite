@@ -249,6 +249,7 @@ fn process_delimited_block<'a>(
       | Rule::delimited_quote
       | Rule::delimited_sidebar
       | Rule::delimited_open
+      | Rule::delimited_passthrough
       | Rule::delimited_example => process_delimited_inner(
         sub.clone(),
         base.element(Element::TypedBlock {
@@ -259,6 +260,7 @@ fn process_delimited_block<'a>(
             Rule::delimited_quote => BlockType::Quote,
             Rule::delimited_sidebar => BlockType::Sidebar,
             Rule::delimited_open => BlockType::Example,
+            Rule::delimited_passthrough => BlockType::Passtrough,
             _ => unreachable!(),
           },
         }),
