@@ -550,6 +550,17 @@ fn process_inline<'a>(element: Pair<'a, asciidoc::Rule>, base: ElementSpan<'a>) 
         },
       )
       },
+      Rule::icon_macro => element.into_inner().fold(
+        base.element(Element::ExternalContent).add_attribute(Attribute {
+          key: "type".to_string(), value: AttributeValue::Ref("icon"),
+        }), |base, part| match part.as_rule() {
+          Rule::identifier => base.add_attribute(Attribute {
+            key: "name".to_string(), value: AttributeValue::Ref(part.as_str()),
+          }),
+          Rule::inline_attribute_list => process_inline_attribute_list(part, base),
+          _ => base,
+        },
+      ),
       Rule::menu_macro => element.into_inner().fold(
         base.element(Element::ExternalContent).add_attribute(Attribute {
           key: "type".to_string(), value: AttributeValue::Ref("menu"),

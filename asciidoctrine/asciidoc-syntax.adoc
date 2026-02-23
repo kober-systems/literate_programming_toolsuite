@@ -29,6 +29,7 @@ inline = {
   attribute_reference |
   keyboard_macro |
   menu_macro |
+  icon_macro |
   replacement |
   comment |
   inline_image |
@@ -1552,6 +1553,17 @@ Rule::keyboard_macro => {
   },
 )
 },
+Rule::icon_macro => element.into_inner().fold(
+  base.element(Element::ExternalContent).add_attribute(Attribute {
+    key: "type".to_string(), value: AttributeValue::Ref("icon"),
+  }), |base, part| match part.as_rule() {
+    Rule::identifier => base.add_attribute(Attribute {
+      key: "name".to_string(), value: AttributeValue::Ref(part.as_str()),
+    }),
+    Rule::inline_attribute_list => process_inline_attribute_list(part, base),
+    _ => base,
+  },
+),
 Rule::menu_macro => element.into_inner().fold(
   base.element(Element::ExternalContent).add_attribute(Attribute {
     key: "type".to_string(), value: AttributeValue::Ref("menu"),
@@ -1725,6 +1737,7 @@ nicht in den Haupttext gehört. Hier bieten sich Fußnoten an.
 attribute_reference = { "{" ~ ("counter:" ~ identifier | identifier) ~ "}" }
 keyboard_macro = { ("kbd:" | "btn:") ~ inline_attribute_list }
 menu_macro = { "menu:" ~ identifier ~ inline_attribute_list }
+icon_macro = { "icon:" ~ identifier ~ inline_attribute_list }
 inline_passthrough = { "+++" ~ (!"+++" ~ ANY)+ ~ "+++" | "$$" ~ (!"$$" ~ ANY)+ ~ "$$" }
 
 hard_break = ${ " " ~ break_marker }

@@ -2972,6 +2972,40 @@ Or use menu:Edit[Copy].
   Ok(())
 }
 
+// --------------------------------------------------------------------------
+// Icon Macro
+// --------------------------------------------------------------------------
+
+#[test]
+fn parse_icon_macro() -> Result<()> {
+  let input = r#"icon:heart[] I love AsciiDoc!
+
+Click icon:download[] to download.
+"#;
+
+  let reader = AsciidocReader::new();
+  let opts = options::Opts::parse_from(vec![""].into_iter());
+  let mut env = util::Env::Cache(util::Cache::new());
+  let ast = reader.parse(input, &opts, &mut env)?;
+
+  assert_eq!(expected_ast(input, vec![
+    expected_inline_paragraph(input, "icon:heart[] I love AsciiDoc!", vec![
+      expected_piece(input, "icon:heart[]", Element::ExternalContent)
+        .add_attribute(expected_attribute("type", "icon"))
+        .add_attribute(expected_attribute("name", "heart")),
+      expected_piece(input, " I love AsciiDoc!", Element::Text),
+    ]),
+    expected_inline_paragraph(input, "Click icon:download[] to download.", vec![
+      expected_piece(input, "Click ", Element::Text),
+      expected_piece(input, "icon:download[]", Element::ExternalContent)
+        .add_attribute(expected_attribute("type", "icon"))
+        .add_attribute(expected_attribute("name", "download")),
+      expected_piece(input, " to download.", Element::Text),
+    ]),
+  ]), ast);
+  Ok(())
+}
+
 
 // --------------------------------------------------------------------------
 // Helper functions
