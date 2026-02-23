@@ -2602,6 +2602,27 @@ RAM:: Random Access Memory
   Ok(())
 }
 
+#[test]
+fn parse_qanda_list() -> Result<()> {
+  let input = r#"[qanda]
+What is AsciiDoc?::
+  A lightweight markup language.
+Why use it?::
+  It's powerful and readable.
+"#;
+
+  let reader = AsciidocReader::new();
+  let opts = options::Opts::parse_from(vec![""].into_iter());
+  let mut env = util::Env::Cache(util::Cache::new());
+  let ast = reader.parse(input, &opts, &mut env)?;
+
+  assert_eq!(expected_ast(input, vec![expected_description_list(input, &[
+    ("What is AsciiDoc?::\n  A lightweight markup language.\n", "What is AsciiDoc?", "A lightweight markup language."),
+    ("Why use it?::\n  It's powerful and readable.\n", "Why use it?", "It's powerful and readable."),
+  ]).add_positional_attribute(AttributeValue::Ref("qanda"))]), ast);
+  Ok(())
+}
+
 
 // --------------------------------------------------------------------------
 // Helper functions

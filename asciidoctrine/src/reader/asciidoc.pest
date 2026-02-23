@@ -106,7 +106,7 @@ number_bullet_list_element = { number_bullet ~ list_element ~ (NEWLINE | EOI) }
 numbered_list = { number_bullet_list_element+ }
 
 label_bullet = { (!"::" ~ !NEWLINE ~ ANY)+ ~ "::" }
-labeled_list_element = { label_bullet ~ WHITESPACE* ~ labeled_content ~ (NEWLINE | EOI) }
+labeled_list_element = { label_bullet ~ NEWLINE? ~ labeled_content ~ (NEWLINE | EOI) }
 labeled_content = { (!NEWLINE ~ ANY)+ }
 labeled_list = { attribute_list? ~ labeled_list_element+ }
 
