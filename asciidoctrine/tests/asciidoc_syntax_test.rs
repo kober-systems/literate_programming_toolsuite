@@ -1940,3 +1940,118 @@ Parent outro.
   Ok(())
 }
 
+#[test]
+fn parse_include_nonexistent_file() -> Result<()> {
+  let input = r#"This document tries to include a missing file:
+
+include::missing.adoc[]
+
+This line appears after the failed include.
+"#;
+
+  let reader = AsciidocReader::new();
+  let opts = options::Opts::parse_from(vec![""].into_iter());
+  let mut env = util::Env::Cache(util::Cache::new());
+
+  // Missing files are represented as error nodes; assert the entire document.
+  let ast = reader.parse(input, &opts, &mut env)?;
+  assert_eq!(expected_ast(input, vec![
+    expected_paragraph(input, "This document tries to include a missing file:"),
+    expected_piece(input, "include::missing.adoc[]", Element::Error("File not found".to_string()))
+      .add_attribute(expected_attribute("path", "missing.adoc")),
+    expected_paragraph(input, "This line appears after the failed include."),
+  ]), ast);
+  Ok(())
+}
+
+
+// --------------------------------------------------------------------------
+// Helper functions
+// --------------------------------------------------------------------------
+
+// Build complete expected spans from the original input, including byte offsets
+// and one-based line/column positions. No part of the parsed AST is used here.
+fn expected_span<'a>(input: &'a str, start: usize, content: &'a str, element: Element<'a>) -> ElementSpan<'a> {
+  assert_eq!(&input[start..start + content.len()], content);
+  let position = |offset: usize| {
+    let prefix = &input[..offset];
+    (prefix.bytes().filter(|byte| *byte == b'\n').count() + 1,
+     prefix.rsplit('\n').next().unwrap().chars().count() + 1)
+  };
+  let (start_line, start_col) = position(start);
+  let (end_line, end_col) = position(start + content.len());
+  ElementSpan {
+    source: None, content, element, start, end: start + content.len(),
+    start_line, start_col, end_line, end_col,
+    children: vec![], positional_attributes: vec![], attributes: vec![],
+  }
+}
+
+fn expected_piece<'a>(input: &'a str, content: &'a str, element: Element<'a>) -> ElementSpan<'a> {
+  expected_span(input, input.find(content).expect("expected source text"), content, element)
+}
+
+fn expected_attribute<'a>(key: &str, value: &'a str) -> Attribute<'a> {
+  Attribute { key: key.to_string(), value: AttributeValue::Ref(value) }
+}
+
+fn expected_ast<'a>(input: &'a str, elements: Vec<ElementSpan<'a>>) -> AST<'a> {
+  AST { content: input, elements, attributes: vec![] }
+}
+
+fn expected_paragraph<'a>(input: &'a str, text: &'a str) -> ElementSpan<'a> {
+  expected_piece(input, text, Element::Paragraph)
+    .add_child(expected_piece(input, text, Element::Text))
+}
+
+fn expected_inline_paragraph<'a>(input: &'a str, text: &'a str, children: Vec<ElementSpan<'a>>) -> ElementSpan<'a> {
+  let mut paragraph = expected_piece(input, text, Element::Paragraph);
+  paragraph.children = children;
+  paragraph
+}
+
+fn expected_styled<'a>(input: &'a str, source: &'a str, style: &'a str, content: &str) -> ElementSpan<'a> {
+  expected_piece(input, source, Element::Styled)
+    .add_attribute(expected_attribute("style", style))
+    .add_attribute(Attribute { key: "content".to_string(), value: AttributeValue::String(content.to_string()) })
+}
+
+fn expected_numbered_list<'a>(input: &'a str, items: &[(&'a str, &'a str, u32)]) -> ElementSpan<'a> {
+  let mut list = expected_piece(input, input, Element::List(ListType::Number));
+  for &(source, text, level) in items {
+    list = list.add_child(expected_piece(input, source, Element::ListItem(level))
+      .add_child(expected_paragraph(input, text)));
+  }
+  list
+}
+
+fn expected_table_row<'a>(input: &'a str, source: &'a str, cells: &[&'a str]) -> ElementSpan<'a> {
+  let row_start = input.find(source).unwrap();
+  let mut row = expected_span(input, row_start, source, Element::TableRow);
+  let mut next = row_start;
+  for &text in cells {
+    let start = input[next..row_start + source.len()].find(text).unwrap() + next;
+    row = row.add_child(expected_span(input, start, text, Element::TableCell)
+      .add_child(expected_span(input, start, text, Element::Paragraph)
+        .add_child(expected_span(input, start, text, Element::Text))));
+    next = start + text.len();
+  }
+  row
+}
+
+fn expected_cell_attribute<'a>(mut row: ElementSpan<'a>, cell: usize, key: &str, value: &'a str) -> ElementSpan<'a> {
+  row.children[cell].attributes.push(expected_attribute(key, value));
+  row
+}
+
+fn expected_description_list<'a>(input: &'a str, items: &[(&'a str, &'a str, &'a str)]) -> ElementSpan<'a> {
+  let list_start = input.find(items[0].0).unwrap();
+  let mut list = expected_span(input, list_start, &input[list_start..], Element::List(ListType::Bullet));
+  for &(source, term, description) in items {
+    list = list.add_child(expected_piece(input, source, Element::ListItem(1))
+      .add_attribute(expected_attribute("term", term))
+      .add_child(expected_paragraph(input, description)));
+  }
+  list
+}
+

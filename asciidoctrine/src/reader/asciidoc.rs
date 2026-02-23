@@ -777,9 +777,10 @@ fn process_include<'a>(
   let content = match env.read_to_string(&path) {
     Ok(content) => content,
     Err(e) => {
-      return base
-        .clone()
-        .error(&format!("couldn't read included file {} ({})", path, e));
+      if matches!(&e, crate::AsciidoctrineError::Io(io) if io.kind() == std::io::ErrorKind::NotFound) {
+        return base.error("File not found");
+      }
+      return base.error(&format!("couldn't read included file {} ({})", path, e));
     }
   };
 
