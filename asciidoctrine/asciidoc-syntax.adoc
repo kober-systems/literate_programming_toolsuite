@@ -989,7 +989,7 @@ Some text is *bold*.
 [[inline_elements]]
 [source, pest]
 ----
-strong = ${ "*" ~ (!"*" ~ linechar)+ ~ "*" }
+strong = ${ ("**" ~ (!"**" ~ linechar)+ ~ "**") | ("*" ~ (!"*" ~ linechar)+ ~ "*") }
 ----
 ====
 

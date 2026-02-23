@@ -3101,6 +3101,28 @@ As mentioned in <<ref1>>, this is important.
   Ok(())
 }
 
+// --------------------------------------------------------------------------
+// Unconstrained (Double) Formatting
+// --------------------------------------------------------------------------
+
+#[test]
+fn parse_unconstrained_bold() -> Result<()> {
+  let input = r#"Make part**ial**ly bold text.
+"#;
+
+  let reader = AsciidocReader::new();
+  let opts = options::Opts::parse_from(vec![""].into_iter());
+  let mut env = util::Env::Cache(util::Cache::new());
+  let ast = reader.parse(input, &opts, &mut env)?;
+
+  assert_eq!(expected_ast(input, vec![expected_inline_paragraph(input, input.trim_end(), vec![
+    expected_piece(input, "Make part", Element::Text),
+    expected_styled(input, "**ial**", "strong", "ial"),
+    expected_piece(input, "ly bold text.", Element::Text),
+  ])]), ast);
+  Ok(())
+}
+
 
 // --------------------------------------------------------------------------
 // Helper functions

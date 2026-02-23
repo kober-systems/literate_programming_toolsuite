@@ -234,7 +234,7 @@ break_marker = @{ "+" ~ NEWLINE }
 
 replacement = @{ "(C)" | "(TM)" | "->" | "<-" | "..." | "--" }
 
-strong = ${ "*" ~ (!"*" ~ linechar)+ ~ "*" }
+strong = ${ ("**" ~ (!"**" ~ linechar)+ ~ "**") | ("*" ~ (!"*" ~ linechar)+ ~ "*") }
 
 emphasized = ${ "_" ~ (!"_" ~ linechar)+ ~ "_" }
 
