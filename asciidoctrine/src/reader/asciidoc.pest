@@ -187,6 +187,7 @@ blocktitle = { "." ~ !"." ~ line ~ NEWLINE }
 // inline elements
 
 inline = {
+  replacement |
   comment |
   link |
   strong |
@@ -202,6 +203,8 @@ inline = {
 }
 other_inline = @{ (!inline ~ ANY)+ }
 inline_parser = ${ (inline | other_inline)* ~ EOI }
+
+replacement = @{ "(C)" | "(TM)" | "->" | "<-" | "..." | "--" }
 
 strong = ${ "*" ~ (!"*" ~ linechar)+ ~ "*" }
 

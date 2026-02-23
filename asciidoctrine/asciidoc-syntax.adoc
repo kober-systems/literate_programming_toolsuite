@@ -25,6 +25,7 @@ Die grundlegende Syntax definieren wir in einer eigenen Datei welche wir in unse
 // inline elements
 
 inline = {
+  replacement |
   comment |
   link |
   strong |
@@ -1424,6 +1425,23 @@ and a link to
 [[asciidoc_inline_rules]]
 [source, rust]
 ----
+Rule::replacement => base.element(Element::Styled)
+  .add_attribute(Attribute {
+    key: "style".to_string(),
+    value: AttributeValue::Ref("replacement"),
+  })
+  .add_attribute(Attribute {
+    key: "content".to_string(),
+    value: AttributeValue::String(match element.as_str() {
+      "(C)" => "©",
+      "(TM)" => "™",
+      "->" => "→",
+      "<-" => "←",
+      "..." => "…",
+      "--" => "—",
+      _ => unreachable!(),
+    }.to_string()),
+  }),
 Rule::link => process_link(element, base),
 ----
 
@@ -1546,6 +1564,8 @@ nicht in den Haupttext gehört. Hier bieten sich Fußnoten an.
 [[inline_elements]]
 [source, pest]
 ----
+
+replacement = @{ "(C)" | "(TM)" | "->" | "<-" | "..." | "--" }
 highlight = ${ "#" ~ (!"#" ~ linechar)+ ~ "#" }
 footnote = { "footnote:" ~ inline_attribute_list }
 footnoteref = { "footnoteref:" ~ inline_attribute_list }

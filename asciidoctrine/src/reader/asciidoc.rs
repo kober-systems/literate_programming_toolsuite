@@ -417,6 +417,23 @@ fn process_inline<'a>(element: Pair<'a, asciidoc::Rule>, base: ElementSpan<'a>) 
             _ => base,
           })
       }
+      Rule::replacement => base.element(Element::Styled)
+        .add_attribute(Attribute {
+          key: "style".to_string(),
+          value: AttributeValue::Ref("replacement"),
+        })
+        .add_attribute(Attribute {
+          key: "content".to_string(),
+          value: AttributeValue::String(match element.as_str() {
+            "(C)" => "©",
+            "(TM)" => "™",
+            "->" => "→",
+            "<-" => "←",
+            "..." => "…",
+            "--" => "—",
+            _ => unreachable!(),
+          }.to_string()),
+        }),
       Rule::link => process_link(element, base),
       Rule::xref => process_xref(element, base),
       Rule::footnote | Rule::footnoteref => process_footnote(element, base),

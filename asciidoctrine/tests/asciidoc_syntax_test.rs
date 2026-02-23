@@ -2268,6 +2268,57 @@ fn parse_highlight() -> Result<()> {
   Ok(())
 }
 
+// --------------------------------------------------------------------------
+// Character Replacements
+// --------------------------------------------------------------------------
+
+#[test]
+fn parse_character_replacements() -> Result<()> {
+  let input = r#"Copyright (C) 2024
+
+Arrows -> and <-
+
+Ellipsis...
+
+Em dash -- between words
+
+Trademark(TM)
+"#;
+
+  let reader = AsciidocReader::new();
+  let opts = options::Opts::parse_from(vec![""].into_iter());
+  let mut env = util::Env::Cache(util::Cache::new());
+  let ast = reader.parse(input, &opts, &mut env)?;
+
+  assert_eq!(expected_ast(input, vec![
+    expected_inline_paragraph(input, "Copyright (C) 2024", vec![
+      expected_piece(input, "Copyright ", Element::Text),
+      expected_styled(input, "(C)", "replacement", "©"),
+      expected_piece(input, " 2024", Element::Text),
+    ]),
+    expected_inline_paragraph(input, "Arrows -> and <-", vec![
+      expected_piece(input, "Arrows ", Element::Text),
+      expected_styled(input, "->", "replacement", "→"),
+      expected_piece(input, " and ", Element::Text),
+      expected_styled(input, "<-", "replacement", "←"),
+    ]),
+    expected_inline_paragraph(input, "Ellipsis...", vec![
+      expected_piece(input, "Ellipsis", Element::Text),
+      expected_styled(input, "...", "replacement", "…"),
+    ]),
+    expected_inline_paragraph(input, "Em dash -- between words", vec![
+      expected_piece(input, "Em dash ", Element::Text),
+      expected_styled(input, "--", "replacement", "—"),
+      expected_piece(input, " between words", Element::Text),
+    ]),
+    expected_inline_paragraph(input, "Trademark(TM)", vec![
+      expected_piece(input, "Trademark", Element::Text),
+      expected_styled(input, "(TM)", "replacement", "™"),
+    ]),
+  ]), ast);
+  Ok(())
+}
+
 
 // --------------------------------------------------------------------------
 // Helper functions
