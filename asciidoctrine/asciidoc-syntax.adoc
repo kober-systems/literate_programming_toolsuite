@@ -732,8 +732,9 @@ verwendet man Attributblöcke.
 [[blocks]]
 [source, pest]
 ----
-attribute_entry = { ":" ~ identifier ~ ":" ~ identifier? ~ &NEWLINE }
-attribute_entry_block = { attribute_entry ~ NEWLINE }
+attribute_entry = { ":" ~ "!"? ~ identifier ~ ":" ~ attribute_entry_value? ~ &NEWLINE }
+attribute_entry_value = @{ (!NEWLINE ~ ANY)+ }
+attribute_entry_block = _{ attribute_entry ~ NEWLINE }
 ----
 
 == Überschriften
@@ -923,6 +924,19 @@ paragraph_content = ${ (!empty_lines ~ !EOI ~ ANY)+ }
 [source, rust]
 ----
 Rule::paragraph => Some(process_paragraph(element)),
+Rule::attribute_entry => {
+  let unset = element.as_str().starts_with(":!");
+  let mut parts = element.into_inner();
+  let key = parts.next()?.as_str().to_string();
+  let value = parts.next().map(|p| p.as_str()).unwrap_or("");
+  let base = base.element(Element::Attribute(Attribute {
+    key,
+    value: AttributeValue::Ref(value),
+  }));
+  Some(if unset { base.add_attribute(Attribute {
+    key: "unset".to_string(), value: AttributeValue::Ref("true"),
+  }) } else { base })
+},
 ----
 
 [[asciidoc_parser_functions]]

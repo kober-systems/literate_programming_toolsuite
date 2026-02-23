@@ -67,7 +67,7 @@ author_info = { word+ ~ email? ~ &NEWLINE }
 
 email = { "<" ~ (LETTER | "." )+ ~ "@" ~ (LETTER | "." )+ ~ ">" }
 
-attribute_entry = { ":" ~ identifier ~ ":" ~ attribute_entry_value? ~ &NEWLINE }
+attribute_entry = { ":" ~ "!"? ~ identifier ~ ":" ~ attribute_entry_value? ~ &NEWLINE }
 attribute_entry_value = @{ (!NEWLINE ~ ANY)+ }
 attribute_entry_block = _{ attribute_entry ~ NEWLINE }
 

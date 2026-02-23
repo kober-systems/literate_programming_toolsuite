@@ -3244,6 +3244,30 @@ Content here.
   Ok(())
 }
 
+#[test]
+fn parse_unset_attribute() -> Result<()> {
+  let input = r#":draft:
+
+:!draft:
+
+ifdef::draft[]
+This won't be shown.
+endif::[]
+"#;
+
+  let reader = AsciidocReader::new();
+  let opts = options::Opts::parse_from(vec![""].into_iter());
+  let mut env = util::Env::Cache(util::Cache::new());
+  let ast = reader.parse(input, &opts, &mut env)?;
+
+  assert_eq!(expected_ast(input, vec![
+    expected_piece(input, ":draft:", Element::Attribute(expected_attribute("draft", ""))),
+    expected_piece(input, ":!draft:", Element::Attribute(expected_attribute("draft", "")))
+      .add_attribute(expected_attribute("unset", "true")),
+  ]), ast);
+  Ok(())
+}
+
 
 // --------------------------------------------------------------------------
 // Helper functions

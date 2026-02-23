@@ -78,7 +78,9 @@ impl crate::Reader for AsciidocReader {
       };
       if let Some(mut element) = parsed {
         if let Element::Attribute(attribute) = &element.element {
-          if let AttributeValue::Ref(value) = attribute.value {
+          if element.get_attribute("unset") == Some("true") {
+            defined.remove(&attribute.key);
+          } else if let AttributeValue::Ref(value) = attribute.value {
             defined.insert(attribute.key.clone(), value);
           }
           if header_attributes {
@@ -148,13 +150,17 @@ fn process_element<'a>(
     }
     Rule::paragraph => Some(process_paragraph(element)),
     Rule::attribute_entry => {
+      let unset = element.as_str().starts_with(":!");
       let mut parts = element.into_inner();
       let key = parts.next()?.as_str().to_string();
       let value = parts.next().map(|p| p.as_str()).unwrap_or("");
-      Some(base.element(Element::Attribute(Attribute {
+      let base = base.element(Element::Attribute(Attribute {
         key,
         value: AttributeValue::Ref(value),
-      })))
+      }));
+      Some(if unset { base.add_attribute(Attribute {
+        key: "unset".to_string(), value: AttributeValue::Ref("true"),
+      }) } else { base })
     },
     Rule::admonition => {
       let mut block = base.element(Element::TypedBlock { kind: BlockType::Example });
