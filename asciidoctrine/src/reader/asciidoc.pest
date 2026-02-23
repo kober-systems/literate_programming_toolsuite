@@ -199,6 +199,7 @@ blocktitle = { "." ~ !"." ~ line ~ NEWLINE }
 inline = {
   hard_break |
   attribute_reference |
+  keyboard_macro |
   replacement |
   comment |
   inline_image |
@@ -218,6 +219,7 @@ other_inline = @{ (!inline ~ ANY)+ }
 inline_parser = ${ (inline | other_inline)* ~ EOI }
 
 attribute_reference = { "{" ~ ("counter:" ~ identifier | identifier) ~ "}" }
+keyboard_macro = { "kbd:" ~ inline_attribute_list }
 
 hard_break = ${ " " ~ break_marker }
 break_marker = @{ "+" ~ NEWLINE }

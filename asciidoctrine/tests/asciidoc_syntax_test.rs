@@ -2884,6 +2884,41 @@ fn parse_youtube_video() -> Result<()> {
   Ok(())
 }
 
+// --------------------------------------------------------------------------
+// Macros - Keyboard, Button, Menu
+// --------------------------------------------------------------------------
+
+#[test]
+fn parse_keyboard_macro() -> Result<()> {
+  let input = r#"Press kbd:[Ctrl+Alt+Del] to restart.
+
+Use kbd:[F11] for fullscreen.
+"#;
+
+  let reader = AsciidocReader::new();
+  let opts = options::Opts::parse_from(vec![""].into_iter());
+  let mut env = util::Env::Cache(util::Cache::new());
+  let ast = reader.parse(input, &opts, &mut env)?;
+
+  assert_eq!(expected_ast(input, vec![
+    expected_inline_paragraph(input, "Press kbd:[Ctrl+Alt+Del] to restart.", vec![
+      expected_piece(input, "Press ", Element::Text),
+      expected_piece(input, "kbd:[Ctrl+Alt+Del]", Element::ExternalContent)
+        .add_attribute(expected_attribute("type", "kbd"))
+        .add_positional_attribute(AttributeValue::Ref("Ctrl+Alt+Del")),
+      expected_piece(input, " to restart.", Element::Text),
+    ]),
+    expected_inline_paragraph(input, "Use kbd:[F11] for fullscreen.", vec![
+      expected_piece(input, "Use ", Element::Text),
+      expected_piece(input, "kbd:[F11]", Element::ExternalContent)
+        .add_attribute(expected_attribute("type", "kbd"))
+        .add_positional_attribute(AttributeValue::Ref("F11")),
+      expected_piece(input, " for fullscreen.", Element::Text),
+    ]),
+  ]), ast);
+  Ok(())
+}
+
 
 // --------------------------------------------------------------------------
 // Helper functions

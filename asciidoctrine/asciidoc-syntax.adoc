@@ -27,6 +27,7 @@ Die grundlegende Syntax definieren wir in einer eigenen Datei welche wir in unse
 inline = {
   hard_break |
   attribute_reference |
+  keyboard_macro |
   replacement |
   comment |
   inline_image |
@@ -1538,6 +1539,17 @@ and a link to
 [source, rust]
 ----
 Rule::attribute_reference => base.element(Element::Text),
+Rule::keyboard_macro => {
+  element.into_inner().fold(
+  base.element(Element::ExternalContent).add_attribute(Attribute {
+    key: "type".to_string(), value: AttributeValue::Ref(kind),
+  }),
+  |base, part| match part.as_rule() {
+    Rule::inline_attribute_list => process_inline_attribute_list(part, base),
+    _ => base,
+  },
+)
+},
 Rule::hard_break => from_element(&element.into_inner().next().unwrap(), Element::ExternalContent)
   .add_attribute(Attribute {
     key: "kind".to_string(),
@@ -1698,6 +1710,7 @@ nicht in den Haupttext gehört. Hier bieten sich Fußnoten an.
 [source, pest]
 ----
 attribute_reference = { "{" ~ ("counter:" ~ identifier | identifier) ~ "}" }
+keyboard_macro = { ("kbd:" | "btn:") ~ inline_attribute_list }
 inline_passthrough = { "+++" ~ (!"+++" ~ ANY)+ ~ "+++" | "$$" ~ (!"$$" ~ ANY)+ ~ "$$" }
 
 hard_break = ${ " " ~ break_marker }
