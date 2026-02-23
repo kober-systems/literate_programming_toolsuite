@@ -2719,6 +2719,33 @@ fn parse_table_with_colspan_rowspan() -> Result<()> {
   Ok(())
 }
 
+#[test]
+fn parse_table_with_alignment() -> Result<()> {
+  let input = r#"[cols="<,^,>"]
+|===
+|Left aligned |Center aligned |Right aligned
+|A |B |C
+|===
+"#;
+
+  let reader = AsciidocReader::new();
+  let opts = options::Opts::parse_from(vec![""].into_iter());
+  let mut env = util::Env::Cache(util::Cache::new());
+  let ast = reader.parse(input, &opts, &mut env)?;
+
+  assert_eq!(expected_ast(input, vec![
+    expected_piece(input, input.trim_end(), Element::Table)
+      .add_attribute(expected_attribute("cols", "<,^,>"))
+      .add_child(expected_cell_attribute(expected_cell_attribute(expected_cell_attribute(
+        expected_table_row(input, "|Left aligned |Center aligned |Right aligned", &["Left aligned", "Center aligned", "Right aligned"]),
+        0, "halign", "left"), 1, "halign", "center"), 2, "halign", "right"))
+      .add_child(expected_cell_attribute(expected_cell_attribute(expected_cell_attribute(
+        expected_table_row(input, "|A |B |C", &["A", "B", "C"]),
+        0, "halign", "left"), 1, "halign", "center"), 2, "halign", "right")),
+  ]), ast);
+  Ok(())
+}
+
 
 // --------------------------------------------------------------------------
 // Helper functions

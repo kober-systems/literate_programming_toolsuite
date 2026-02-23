@@ -2112,6 +2112,18 @@ fn process_inner_table<'a>(
   });
   base.children = process_table_content(content, col_format, delimiter, source, env);
 
+  if let Some(cols) = base.get_attribute("cols") {
+    let alignments: Vec<_> = cols.split(',').map(|col| match col.trim() {
+      "<" => Some("left"), "^" => Some("center"), ">" => Some("right"), _ => None,
+    }).collect();
+    for row in &mut base.children {
+      for (index, cell) in row.children.iter_mut().enumerate() {
+        if let Some(Some(alignment)) = alignments.get(index) {
+          cell.attributes.push(Attribute { key: "halign".to_string(), value: AttributeValue::Ref(alignment) });
+        }
+      }
+    }
+  }
   let content_offset = content.as_ptr() as usize - base.content.as_ptr() as usize;
   let content_start = base.start + content_offset;
   let content_line = base.start_line + base.content[..content_offset].bytes().filter(|&b| b == b'\n').count();
