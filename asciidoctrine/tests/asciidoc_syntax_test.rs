@@ -2319,6 +2319,34 @@ Trademark(TM)
   Ok(())
 }
 
+// --------------------------------------------------------------------------
+// Hard Line Breaks
+// --------------------------------------------------------------------------
+
+#[test]
+fn parse_hard_line_break() -> Result<()> {
+  let input = r#"Line one +
+Line two +
+Line three
+"#;
+
+  let reader = AsciidocReader::new();
+  let opts = options::Opts::parse_from(vec![""].into_iter());
+  let mut env = util::Env::Cache(util::Cache::new());
+  let ast = reader.parse(input, &opts, &mut env)?;
+
+  assert_eq!(expected_ast(input, vec![expected_inline_paragraph(input, input.trim_end(), vec![
+    expected_piece(input, "Line one", Element::Text),
+    expected_piece(input, "+\n", Element::ExternalContent)
+      .add_attribute(expected_attribute("kind", "line-break")),
+    expected_piece(input, "Line two", Element::Text),
+    expected_span(input, input.find("Line two +").unwrap() + "Line two ".len(), "+\n", Element::ExternalContent)
+      .add_attribute(expected_attribute("kind", "line-break")),
+    expected_piece(input, "Line three", Element::Text),
+  ])]), ast);
+  Ok(())
+}
+
 
 // --------------------------------------------------------------------------
 // Helper functions

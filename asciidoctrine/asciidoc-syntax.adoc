@@ -25,6 +25,7 @@ Die grundlegende Syntax definieren wir in einer eigenen Datei welche wir in unse
 // inline elements
 
 inline = {
+  hard_break |
   replacement |
   comment |
   link |
@@ -1425,6 +1426,11 @@ and a link to
 [[asciidoc_inline_rules]]
 [source, rust]
 ----
+Rule::hard_break => from_element(&element.into_inner().next().unwrap(), Element::ExternalContent)
+  .add_attribute(Attribute {
+    key: "kind".to_string(),
+    value: AttributeValue::Ref("line-break"),
+  }),
 Rule::replacement => base.element(Element::Styled)
   .add_attribute(Attribute {
     key: "style".to_string(),
@@ -1564,6 +1570,8 @@ nicht in den Haupttext gehört. Hier bieten sich Fußnoten an.
 [[inline_elements]]
 [source, pest]
 ----
+hard_break = ${ " " ~ break_marker }
+break_marker = @{ "+" ~ NEWLINE }
 
 replacement = @{ "(C)" | "(TM)" | "->" | "<-" | "..." | "--" }
 highlight = ${ "#" ~ (!"#" ~ linechar)+ ~ "#" }

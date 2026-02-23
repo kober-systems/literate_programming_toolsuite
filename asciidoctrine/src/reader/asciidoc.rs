@@ -417,6 +417,11 @@ fn process_inline<'a>(element: Pair<'a, asciidoc::Rule>, base: ElementSpan<'a>) 
             _ => base,
           })
       }
+      Rule::hard_break => from_element(&element.into_inner().next().unwrap(), Element::ExternalContent)
+        .add_attribute(Attribute {
+          key: "kind".to_string(),
+          value: AttributeValue::Ref("line-break"),
+        }),
       Rule::replacement => base.element(Element::Styled)
         .add_attribute(Attribute {
           key: "style".to_string(),
