@@ -2178,6 +2178,34 @@ fn parse_passthrough_block() -> Result<()> {
   Ok(())
 }
 
+// --------------------------------------------------------------------------
+// Verse Blocks
+// --------------------------------------------------------------------------
+
+#[test]
+fn parse_verse_block() -> Result<()> {
+  let input = r#"[verse, Carl Sandburg, Fog]
+____
+The fog comes
+on little cat feet.
+____
+"#;
+
+  let reader = AsciidocReader::new();
+  let opts = options::Opts::parse_from(vec![""].into_iter());
+  let mut env = util::Env::Cache(util::Cache::new());
+  let ast = reader.parse(input, &opts, &mut env)?;
+
+  assert_eq!(expected_ast(input, vec![
+    expected_piece(input, input.trim_end(), Element::TypedBlock { kind: BlockType::Quote })
+      .add_positional_attribute(AttributeValue::Ref("verse"))
+      .add_positional_attribute(AttributeValue::Ref("Carl Sandburg"))
+      .add_positional_attribute(AttributeValue::Ref("Fog"))
+      .add_attribute(expected_attribute("content", "The fog comes\non little cat feet.")),
+  ]), ast);
+  Ok(())
+}
+
 
 // --------------------------------------------------------------------------
 // Helper functions
