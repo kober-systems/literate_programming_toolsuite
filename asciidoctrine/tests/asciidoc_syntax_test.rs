@@ -2657,6 +2657,43 @@ fn parse_checklist() -> Result<()> {
   Ok(())
 }
 
+// --------------------------------------------------------------------------
+// Advanced Table Features
+// --------------------------------------------------------------------------
+
+#[test]
+fn parse_table_with_header() -> Result<()> {
+  let input = r#"[cols="1,1,2", options="header"]
+|===
+|Column 1 |Column 2 |Column 3
+
+|Cell 1.1
+|Cell 1.2
+|Cell 1.3
+
+|Cell 2.1
+|Cell 2.2
+|Cell 2.3
+|===
+"#;
+
+  let reader = AsciidocReader::new();
+  let opts = options::Opts::parse_from(vec![""].into_iter());
+  let mut env = util::Env::Cache(util::Cache::new());
+  let ast = reader.parse(input, &opts, &mut env)?;
+
+  assert_eq!(expected_ast(input, vec![
+    expected_piece(input, input.trim_end(), Element::Table)
+      .add_attribute(expected_attribute("cols", "1,1,2"))
+      .add_attribute(expected_attribute("options", "header"))
+      .add_child(expected_table_row(input, "|Column 1 |Column 2 |Column 3", &["Column 1", "Column 2", "Column 3"])
+        .add_attribute(expected_attribute("section", "head")))
+      .add_child(expected_table_row(input, "|Cell 1.1\n|Cell 1.2\n|Cell 1.3", &["Cell 1.1", "Cell 1.2", "Cell 1.3"]))
+      .add_child(expected_table_row(input, "|Cell 2.1\n|Cell 2.2\n|Cell 2.3", &["Cell 2.1", "Cell 2.2", "Cell 2.3"])),
+  ]), ast);
+  Ok(())
+}
+
 
 // --------------------------------------------------------------------------
 // Helper functions

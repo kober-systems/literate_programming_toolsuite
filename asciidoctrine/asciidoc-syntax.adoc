@@ -2112,6 +2112,57 @@ fn process_inner_table<'a>(
   });
   base.children = process_table_content(content, col_format, delimiter, source, env);
 
+  let content_offset = content.as_ptr() as usize - base.content.as_ptr() as usize;
+  let content_start = base.start + content_offset;
+  let content_line = base.start_line + base.content[..content_offset].bytes().filter(|&b| b == b'\n').count();
+  let mut cursor = 0;
+  let header = base.get_attribute("options").is_some_and(|options| options.split(',').any(|option| option.trim() == "header"));
+  for (index, row) in base.children.iter_mut().enumerate() {
+    let mut row_start = None;
+    let mut row_end = 0;
+    for cell in &mut row.children {
+      if let Some(found) = content[cursor..].find(cell.content) {
+        let local = cursor + found;
+        let absolute = content_start + local;
+        let line = content_line + content[..local].bytes().filter(|&b| b == b'\n').count();
+        let col = local - content[..local].rfind('\n').map_or(0, |pos| pos + 1) + 1;
+        cell.start = absolute;
+        cell.end = absolute + cell.content.len();
+        cell.start_line = line;
+        cell.end_line = line + cell.content.bytes().filter(|&b| b == b'\n').count();
+        cell.start_col = col;
+        cell.end_col = col + cell.content.len();
+        if let Some(paragraph) = cell.children.first_mut() {
+          paragraph.start = cell.start;
+          paragraph.end = cell.end;
+          paragraph.start_line = cell.start_line;
+          paragraph.end_line = cell.end_line;
+          paragraph.start_col = cell.start_col;
+          paragraph.end_col = cell.end_col;
+            parse_paragraph(paragraph.content)
+              .into_iter().map(|child| child.add_offset(paragraph)).collect()
+          if let Some(text) = paragraph.children.first_mut() {
+            text.children.clear();
+          }
+        }
+        row_end = local + cell.content.len();
+        cursor = row_end;
+      }
+    }
+    if let Some(start) = row_start {
+      let start = content[..start].rfind('\n').map_or(0, |pos| pos + 1);
+      row.content = &content[start..row_end];
+      row.start = content_start + start;
+      row.end = content_start + row_end;
+      row.start_line = content_line + content[..start].bytes().filter(|&b| b == b'\n').count();
+      row.end_line = content_line + content[..row_end].bytes().filter(|&b| b == b'\n').count();
+      row.start_col = 1;
+      row.end_col = row_end - content[..row_end].rfind('\n').map_or(0, |pos| pos + 1) + 1;
+    }
+    if header && index == 0 {
+      row.attributes.push(Attribute { key: "section".to_string(), value: AttributeValue::Ref("head") });
+    }
+  }
   base
 }
 
