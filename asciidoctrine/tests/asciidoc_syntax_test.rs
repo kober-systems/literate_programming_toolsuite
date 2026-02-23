@@ -2771,6 +2771,33 @@ fn parse_table_with_cell_styles() -> Result<()> {
   Ok(())
 }
 
+#[test]
+fn parse_csv_table() -> Result<()> {
+  let input = r#"[format="csv", options="header"]
+|===
+Name,Language,Repository
+AsciiDoc,Python,asciidoc
+AsciiDoctor,Ruby,asciidoctor
+|===
+"#;
+
+  let reader = AsciidocReader::new();
+  let opts = options::Opts::parse_from(vec![""].into_iter());
+  let mut env = util::Env::Cache(util::Cache::new());
+  let ast = reader.parse(input, &opts, &mut env)?;
+
+  assert_eq!(expected_ast(input, vec![
+    expected_piece(input, input.trim_end(), Element::Table)
+      .add_attribute(expected_attribute("format", "csv"))
+      .add_attribute(expected_attribute("options", "header"))
+      .add_child(expected_table_row(input, "Name,Language,Repository", &["Name", "Language", "Repository"])
+        .add_attribute(expected_attribute("section", "head")))
+      .add_child(expected_table_row(input, "AsciiDoc,Python,asciidoc", &["AsciiDoc", "Python", "asciidoc"]))
+      .add_child(expected_table_row(input, "AsciiDoctor,Ruby,asciidoctor", &["AsciiDoctor", "Ruby", "asciidoctor"])),
+  ]), ast);
+  Ok(())
+}
+
 
 // --------------------------------------------------------------------------
 // Helper functions

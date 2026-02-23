@@ -2106,12 +2106,16 @@ fn process_inner_table<'a>(
     None => parse_columns_format_from_content(content, delimiter),
   };
 
-  base.attributes.push(Attribute {
-    key: "content".to_string(),
-    value: AttributeValue::Ref(content),
-  });
-  base.children = process_table_content(content, col_format, delimiter, source, env);
-
+  base.children = if base.get_attribute("format") == Some("csv") {
+    content.lines().filter(|line| !line.is_empty()).map(|line| ElementSpan {
+      element: Element::TableRow, source: None, content: "", start: 0, end: 0,
+      start_line: 0, start_col: 0, end_line: 0, end_col: 0,
+      children: line.split(',').map(|part| process_table_cell(part.trim(), &ColumnFormat { length: 1, kind: ColKind::Default }, source, env)).collect(),
+      positional_attributes: vec![], attributes: vec![],
+    }).collect()
+  } else {
+    process_table_content(content, col_format, delimiter, source, env)
+  };
   if let Some(cols) = base.get_attribute("cols") {
     let alignments: Vec<_> = cols.split(',').map(|col| match col.trim() {
       "<" => Some("left"), "^" => Some("center"), ">" => Some("right"), _ => None,
@@ -2129,6 +2133,7 @@ fn process_inner_table<'a>(
   let content_line = base.start_line + base.content[..content_offset].bytes().filter(|&b| b == b'\n').count();
   let mut cursor = 0;
   let header = base.get_attribute("options").is_some_and(|options| options.split(',').any(|option| option.trim() == "header"));
+  let csv = base.get_attribute("format") == Some("csv");
   for (index, row) in base.children.iter_mut().enumerate() {
     let mut row_start = None;
     let mut row_end = 0;
@@ -2161,6 +2166,7 @@ fn process_inner_table<'a>(
             text.children.clear();
           }
         }
+        row_start.get_or_insert(if csv { local } else { local.saturating_sub(1) });
         row_end = local + cell.content.len();
         cursor = row_end;
       }
