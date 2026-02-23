@@ -106,6 +106,8 @@ impl crate::Reader for AsciidocReader {
       if let Some(element) = process_element(element, source.unwrap_or(""), env) {
         if let Element::Attribute(attribute) = &element.element {
           if element.get_attribute("unset") == Some("true") {
+            defined.remove(&attribute.key);
+          } else if let AttributeValue::Ref(value) = attribute.value {
             defined.insert(attribute.key.clone(), value);
           }
         } else {
@@ -408,7 +410,7 @@ fn process_inline_attribute_list<'a>(
               .to_string();
             let value = rules
               .find_map(|sub| match sub.as_rule() {
-                Rule::attribute_value => Some(sub.into_inner().concat()),
+                Rule::attribute_value => Some(sub.as_str().trim_matches('"').to_string()),
                 _ => None,
               })
               .unwrap();
@@ -1400,8 +1402,7 @@ TODO
 [[blocks]]
 [source, pest]
 ----
-label_bullet = { (!"::" ~ linechar) ~ "::" }
-labeled_list = { (label_bullet ~ list_element)+ }
+label_bullet = { (!"::" ~ !NEWLINE ~ ANY)+ ~ "::" }
 labeled_list_element = { label_bullet ~ NEWLINE? ~ labeled_content ~ (NEWLINE | EOI) }
 labeled_content = { (!NEWLINE ~ ANY)+ }
 labeled_list = { attribute_list? ~ labeled_list_element+ }
@@ -1430,6 +1431,24 @@ Rule::labeled_list => {
   }
   Some(list)
 },
+Rule::labeled_list_element => {
+  let mut item = base.element(Element::ListItem(1));
+  for part in element.into_inner() {
+    match part.as_rule() {
+      Rule::label_bullet => item.attributes.push(Attribute {
+        key: "term".to_string(),
+        value: AttributeValue::Ref(&part.as_str()[..part.as_str().len() - 2]),
+      }),
+      Rule::labeled_content => {
+        let mut paragraph = from_element(&part, Element::Paragraph);
+        paragraph.children = parse_paragraph(part.as_str())
+          .into_iter().map(|child| child.add_offset(&paragraph)).collect();
+        item.children.push(paragraph);
+      }
+      _ => {}
+    }
+  }
+  Some(item)
 },
 ----
 
@@ -1630,6 +1649,13 @@ fn process_xref<'a>(element: Pair<'a, asciidoc::Rule>, base: ElementSpan<'a>) ->
       value: AttributeValue::String(content),
     }),
     None => base,
+    match concat_elements(element, Rule::word, " ") {
+      Some(content) => base.add_attribute(Attribute {
+        key: "content".to_string(),
+        value: AttributeValue::String(content),
+      }),
+      None => base,
+    }
   }
 }
 ----

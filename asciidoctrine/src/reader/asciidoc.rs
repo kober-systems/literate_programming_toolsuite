@@ -148,12 +148,26 @@ fn process_element<'a>(
       source,
       env,
     )),
-    Rule::labeled_list => Some(process_children(
-      element.clone(),
-      set_span(&element).element(Element::List(ListType::Bullet)),
-      source,
-      env,
-    )),
+    Rule::labeled_list => {
+      let mut list = set_span(&element).element(Element::List(ListType::Bullet));
+      for part in element.into_inner() {
+        if part.as_rule() == Rule::attribute_list {
+          list = process_attribute_list(part, list);
+        } else {
+          if list.children.is_empty() {
+            let first = set_span(&part);
+            list.content = &list.content[first.start - list.start..];
+            list.start = first.start;
+            list.start_line = first.start_line;
+            list.start_col = first.start_col;
+          }
+          if let Some(item) = process_element(part, source, env) {
+            list.children.push(item);
+          }
+        }
+      }
+      Some(list)
+    },
     Rule::labeled_list_element => {
       let mut item = base.element(Element::ListItem(1));
       for part in element.into_inner() {

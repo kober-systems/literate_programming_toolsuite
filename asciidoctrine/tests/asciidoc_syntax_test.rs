@@ -2583,6 +2583,25 @@ GPU:: Graphics Processing Unit
   Ok(())
 }
 
+#[test]
+fn parse_horizontal_description_list() -> Result<()> {
+  let input = r#"[horizontal]
+CPU:: Central Processing Unit
+RAM:: Random Access Memory
+"#;
+
+  let reader = AsciidocReader::new();
+  let opts = options::Opts::parse_from(vec![""].into_iter());
+  let mut env = util::Env::Cache(util::Cache::new());
+  let ast = reader.parse(input, &opts, &mut env)?;
+
+  assert_eq!(expected_ast(input, vec![expected_description_list(input, &[
+    ("CPU:: Central Processing Unit\n", "CPU", "Central Processing Unit"),
+    ("RAM:: Random Access Memory\n", "RAM", "Random Access Memory"),
+  ]).add_positional_attribute(AttributeValue::Ref("horizontal"))]), ast);
+  Ok(())
+}
+
 
 // --------------------------------------------------------------------------
 // Helper functions
