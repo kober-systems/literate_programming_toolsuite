@@ -2846,6 +2846,25 @@ fn parse_video_macro() -> Result<()> {
   Ok(())
 }
 
+#[test]
+fn parse_audio_macro() -> Result<()> {
+  let input = r#"audio::audio.mp3[options=autoplay]
+"#;
+
+  let reader = AsciidocReader::new();
+  let opts = options::Opts::parse_from(vec![""].into_iter());
+  let mut env = util::Env::Cache(util::Cache::new());
+  let ast = reader.parse(input, &opts, &mut env)?;
+
+  assert_eq!(expected_ast(input, vec![
+    expected_piece(input, input.trim_end(), Element::ExternalContent)
+      .add_attribute(expected_attribute("type", "audio"))
+      .add_attribute(expected_attribute("src", "audio.mp3"))
+      .add_attribute(expected_attribute("options", "autoplay")),
+  ]), ast);
+  Ok(())
+}
+
 
 // --------------------------------------------------------------------------
 // Helper functions
