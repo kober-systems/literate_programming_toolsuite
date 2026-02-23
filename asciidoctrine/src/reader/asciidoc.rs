@@ -739,9 +739,14 @@ fn process_include<'a>(
     });
 
   let mut base = base;
-  if let Some(value) = element.as_str().split("lines=").nth(1).and_then(|s| s.split([',', ']']).next()) {
-    if let Some(attribute) = base.attributes.iter_mut().find(|a| a.key == "lines") {
-      attribute.value = AttributeValue::Ref(value);
+  for named in element.clone().into_inner().flatten().flat_map(|part| part.into_inner()) {
+    if named.as_rule() == Rule::named_attribute {
+      let mut parts = named.into_inner();
+      if let (Some(key), Some(value)) = (parts.next(), parts.next()) {
+        if let Some(attribute) = base.attributes.iter_mut().find(|a| a.key == key.as_str()) {
+          attribute.value = AttributeValue::Ref(value.as_str());
+        }
+      }
     }
   }
   let path = match base.get_attribute("path") {
@@ -781,6 +786,7 @@ fn process_include<'a>(
     let (start, end) = range.split_once("..")?;
     Some((start.parse::<usize>().ok()?, end.parse::<usize>().ok()?))
   });
+  let tag = base.get_attribute("tag").map(str::to_string);
   let include_el =
     match IncludeElement::from_parser(
       content,
@@ -790,6 +796,13 @@ fn process_include<'a>(
           let from = content_ref.split_inclusive('\n').take(start.saturating_sub(1)).map(str::len).sum::<usize>();
           let len = content_ref[from..].split_inclusive('\n').take(end.saturating_sub(start) + 1).map(str::len).sum::<usize>();
           &content_ref[from..from + len]
+        } else if let Some(tag) = &tag {
+          let open = format!("// tag::{}[]\n", tag);
+          let close = format!("// end::{}[]", tag);
+          match (content_ref.find(&open), content_ref.find(&close)) {
+            (Some(start), Some(end)) if start + open.len() <= end => &content_ref[start + open.len()..end],
+            _ => content_ref,
+          }
         } else {
           content_ref
         };
@@ -798,7 +811,7 @@ fn process_include<'a>(
           let mut elements = Vec::new();
           for element in ast {
             if let Some(mut element) = process_element(element, &path, env) {
-              if lines.is_some() {
+              if lines.is_some() || tag.is_some() {
                 element.source = Some(path.to_string());
               }
               elements.push(element);

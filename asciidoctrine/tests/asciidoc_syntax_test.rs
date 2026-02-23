@@ -1123,3 +1123,204 @@ That was from the middle of the file.
   Ok(())
 }
 
+#[test]
+fn parse_include_with_tag() -> Result<()> {
+  let input = r#"== Documentation Section
+
+Let's include only the relevant part:
+
+include::example.adoc[tag=content]
+
+And now back to the main document.
+"#;
+
+  let included_file = r#"Some intro text
+
+// tag::content[]
+This is the tagged content.
+
+It has multiple paragraphs.
+// end::content[]
+
+Some outro text
+"#;
+
+  let expected_content = r#"This is the tagged content.
+
+It has multiple paragraphs.
+"#;
+
+  let ast = AST {
+    content: input,
+    elements: vec![
+      ElementSpan {
+        source: None,
+        content: "== Documentation Section",
+        element: Element::Title { level: 2 },
+        start: 0,
+        end: 24,
+        start_line: 1,
+        start_col: 1,
+        end_line: 1,
+        end_col: 25,
+        children: Vec::new(),
+        positional_attributes: Vec::new(),
+        attributes: vec![Attribute {
+          key: "name".to_string(),
+          value: AttributeValue::Ref("Documentation Section"),
+        }],
+      },
+      ElementSpan {
+        source: None,
+        content: "Let's include only the relevant part:",
+        element: Element::Paragraph,
+        start: 26,
+        end: 63,
+        start_line: 3,
+        start_col: 1,
+        end_line: 3,
+        end_col: 38,
+        children: vec![ElementSpan {
+          source: None,
+          content: "Let's include only the relevant part:",
+          element: Element::Text,
+          start: 26,
+          end: 63,
+          start_line: 3,
+          start_col: 1,
+          end_line: 3,
+          end_col: 38,
+          children: Vec::new(),
+          positional_attributes: Vec::new(),
+          attributes: Vec::new(),
+        }],
+        positional_attributes: Vec::new(),
+        attributes: Vec::new(),
+      },
+      ElementSpan {
+        source: None,
+        content: "include::example.adoc[tag=content]",
+        element: Element::IncludeElement(IncludeElement::from_data(
+          included_file.to_string(),
+          AST {
+            content: expected_content,
+            elements: vec![
+              ElementSpan {
+                source: Some("example.adoc".to_string()),
+                content: "This is the tagged content.",
+                element: Element::Paragraph,
+                start: 0,
+                end: 27,
+                start_line: 1,
+                start_col: 1,
+                end_line: 1,
+                end_col: 28,
+                children: vec![ElementSpan {
+                  source: None,
+                  content: "This is the tagged content.",
+                  element: Element::Text,
+                  start: 0,
+                  end: 27,
+                  start_line: 1,
+                  start_col: 1,
+                  end_line: 1,
+                  end_col: 28,
+                  children: Vec::new(),
+                  positional_attributes: Vec::new(),
+                  attributes: Vec::new(),
+                }],
+                positional_attributes: Vec::new(),
+                attributes: Vec::new(),
+              },
+              ElementSpan {
+                source: Some("example.adoc".to_string()),
+                content: "It has multiple paragraphs.",
+                element: Element::Paragraph,
+                start: 29,
+                end: 56,
+                start_line: 3,
+                start_col: 1,
+                end_line: 3,
+                end_col: 28,
+                children: vec![ElementSpan {
+                  source: None,
+                  content: "It has multiple paragraphs.",
+                  element: Element::Text,
+                  start: 29,
+                  end: 56,
+                  start_line: 3,
+                  start_col: 1,
+                  end_line: 3,
+                  end_col: 28,
+                  children: Vec::new(),
+                  positional_attributes: Vec::new(),
+                  attributes: Vec::new(),
+                }],
+                positional_attributes: Vec::new(),
+                attributes: Vec::new(),
+              },
+            ],
+            attributes: vec![Attribute {
+              key: "source".to_string(),
+              value: AttributeValue::String("example.adoc".to_string()),
+            }],
+          },
+        )),
+        start: 65,
+        end: 99,
+        start_line: 5,
+        start_col: 1,
+        end_line: 5,
+        end_col: 35,
+        children: Vec::new(),
+        positional_attributes: Vec::new(),
+        attributes: vec![
+          Attribute {
+            key: "path".to_string(),
+            value: AttributeValue::Ref("example.adoc"),
+          },
+          Attribute {
+            key: "tag".to_string(),
+            value: AttributeValue::Ref("content"),
+          },
+        ],
+      },
+      ElementSpan {
+        source: None,
+        content: "And now back to the main document.",
+        element: Element::Paragraph,
+        start: 101,
+        end: 135,
+        start_line: 7,
+        start_col: 1,
+        end_line: 7,
+        end_col: 35,
+        children: vec![ElementSpan {
+          source: None,
+          content: "And now back to the main document.",
+          element: Element::Text,
+          start: 101,
+          end: 135,
+          start_line: 7,
+          start_col: 1,
+          end_line: 7,
+          end_col: 35,
+          children: Vec::new(),
+          positional_attributes: Vec::new(),
+          attributes: Vec::new(),
+        }],
+        positional_attributes: Vec::new(),
+        attributes: Vec::new(),
+      },
+    ],
+    attributes: Vec::new(),
+  };
+
+  let reader = AsciidocReader::new();
+  let opts = options::Opts::parse_from(vec![""].into_iter());
+  let mut env = util::Env::Cache(util::Cache::new());
+  env.write("example.adoc", included_file)?;
+  assert_eq!(ast, reader.parse(input, &opts, &mut env)?);
+  Ok(())
+}
+

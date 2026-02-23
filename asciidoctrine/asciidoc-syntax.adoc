@@ -2399,6 +2399,17 @@ fn process_include<'a>(
       _ => base,
     });
 
+  let mut base = base;
+  for named in element.clone().into_inner().flatten().flat_map(|part| part.into_inner()) {
+    if named.as_rule() == Rule::named_attribute {
+      let mut parts = named.into_inner();
+      if let (Some(key), Some(value)) = (parts.next(), parts.next()) {
+        if let Some(attribute) = base.attributes.iter_mut().find(|a| a.key == key.as_str()) {
+          attribute.value = AttributeValue::Ref(value.as_str());
+        }
+      }
+    }
+  }
   let path = match base.get_attribute("path") {
     Some(path) => path,
     None => {
@@ -2420,6 +2431,7 @@ fn process_include<'a>(
     let (start, end) = range.split_once("..")?;
     Some((start.parse::<usize>().ok()?, end.parse::<usize>().ok()?))
   });
+  let tag = base.get_attribute("tag").map(str::to_string);
   let include_el =
     match IncludeElement::from_parser(
       content,
