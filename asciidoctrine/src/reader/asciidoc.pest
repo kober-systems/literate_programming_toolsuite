@@ -65,8 +65,9 @@ author_info = { word+ ~ email? ~ &NEWLINE }
 
 email = { "<" ~ (LETTER | "." )+ ~ "@" ~ (LETTER | "." )+ ~ ">" }
 
-attribute_entry = { ":" ~ identifier ~ ":" ~ identifier? ~ &NEWLINE }
-attribute_entry_block = { attribute_entry ~ NEWLINE }
+attribute_entry = { ":" ~ identifier ~ ":" ~ attribute_entry_value? ~ &NEWLINE }
+attribute_entry_value = @{ (!NEWLINE ~ ANY)+ }
+attribute_entry_block = _{ attribute_entry ~ NEWLINE }
 
 title_block = { anchor* ~ title }
 title = {
@@ -193,6 +194,7 @@ blocktitle = { "." ~ !"." ~ line ~ NEWLINE }
 
 inline = {
   hard_break |
+  attribute_reference |
   replacement |
   comment |
   link |
@@ -209,6 +211,8 @@ inline = {
 }
 other_inline = @{ (!inline ~ ANY)+ }
 inline_parser = ${ (inline | other_inline)* ~ EOI }
+
+attribute_reference = { "{" ~ identifier ~ "}" }
 
 hard_break = ${ " " ~ break_marker }
 break_marker = @{ "+" ~ NEWLINE }

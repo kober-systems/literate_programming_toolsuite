@@ -26,6 +26,7 @@ Die grundlegende Syntax definieren wir in einer eigenen Datei welche wir in unse
 
 inline = {
   hard_break |
+  attribute_reference |
   replacement |
   comment |
   link |
@@ -98,8 +99,29 @@ impl crate::Reader for AsciidocReader {
 
     let mut elements = Vec::new();
 
+    let mut defined = std::collections::HashMap::<String, &'a str>::new();
     for element in ast {
       if let Some(element) = process_element(element, source.unwrap_or(""), env) {
+        if let Element::Attribute(attribute) = &element.element {
+          if element.get_attribute("unset") == Some("true") {
+            defined.insert(attribute.key.clone(), value);
+          }
+        } else {
+          for child in &mut element.children {
+            if let Some(key) = child.content.strip_prefix('{').and_then(|s| s.strip_suffix('}')) {
+              let value = if let Some(name) = key.strip_prefix("counter:") {
+                let counter = counters.entry(name).or_default();
+                *counter += 1;
+                Some(AttributeValue::String(counter.to_string()))
+              } else {
+                defined.get(key).map(|value| AttributeValue::Ref(value))
+              };
+              if let Some(value) = value {
+                child.attributes.push(Attribute { key: "value".to_string(), value });
+              }
+            }
+          }
+        }
         elements.push(element);
       }
     }
@@ -1431,6 +1453,7 @@ and a link to
 [[asciidoc_inline_rules]]
 [source, rust]
 ----
+Rule::attribute_reference => base.element(Element::Text),
 Rule::hard_break => from_element(&element.into_inner().next().unwrap(), Element::ExternalContent)
   .add_attribute(Attribute {
     key: "kind".to_string(),
@@ -1575,6 +1598,7 @@ nicht in den Haupttext gehört. Hier bieten sich Fußnoten an.
 [[inline_elements]]
 [source, pest]
 ----
+attribute_reference = { "{" ~ ("counter:" ~ identifier | identifier) ~ "}" }
 hard_break = ${ " " ~ break_marker }
 break_marker = @{ "+" ~ NEWLINE }
 

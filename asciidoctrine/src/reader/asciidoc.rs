@@ -35,8 +35,25 @@ impl crate::Reader for AsciidocReader {
 
     let mut elements = Vec::new();
 
+    let mut defined = std::collections::HashMap::new();
     for element in ast {
-      if let Some(element) = process_element(element, source.unwrap_or(""), env) {
+      if let Some(mut element) = process_element(element, source.unwrap_or(""), env) {
+        if let Element::Attribute(attribute) = &element.element {
+          if let AttributeValue::Ref(value) = attribute.value {
+            defined.insert(attribute.key.clone(), value);
+          }
+        } else {
+          for child in &mut element.children {
+            if let Some(key) = child.content.strip_prefix('{').and_then(|s| s.strip_suffix('}')) {
+              if let Some(value) = defined.get(key) {
+                child.attributes.push(Attribute {
+                  key: "value".to_string(),
+                  value: AttributeValue::Ref(value),
+                });
+              }
+            }
+          }
+        }
         elements.push(element);
       }
     }
@@ -75,6 +92,15 @@ fn process_element<'a>(
       }))
     }
     Rule::paragraph => Some(process_paragraph(element)),
+    Rule::attribute_entry => {
+      let mut parts = element.into_inner();
+      let key = parts.next()?.as_str().to_string();
+      let value = parts.next().map(|p| p.as_str()).unwrap_or("");
+      Some(base.element(Element::Attribute(Attribute {
+        key,
+        value: AttributeValue::Ref(value),
+      })))
+    },
     Rule::admonition => {
       let mut block = base.element(Element::TypedBlock { kind: BlockType::Example });
       for part in element.into_inner() {
@@ -421,6 +447,7 @@ fn process_inline<'a>(element: Pair<'a, asciidoc::Rule>, base: ElementSpan<'a>) 
             _ => base,
           })
       }
+      Rule::attribute_reference => base.element(Element::Text),
       Rule::hard_break => from_element(&element.into_inner().next().unwrap(), Element::ExternalContent)
         .add_attribute(Attribute {
           key: "kind".to_string(),

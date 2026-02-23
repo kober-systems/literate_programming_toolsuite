@@ -2421,6 +2421,37 @@ Content on page two.
   Ok(())
 }
 
+// --------------------------------------------------------------------------
+// Attribute References
+// --------------------------------------------------------------------------
+
+#[test]
+fn parse_attribute_reference() -> Result<()> {
+  let input = r#":author: John Doe
+:version: 1.0
+
+Written by {author}, version {version}.
+"#;
+
+  let reader = AsciidocReader::new();
+  let opts = options::Opts::parse_from(vec![""].into_iter());
+  let mut env = util::Env::Cache(util::Cache::new());
+  let ast = reader.parse(input, &opts, &mut env)?;
+
+  assert_eq!(expected_ast(input, vec![
+    expected_piece(input, ":author: John Doe", Element::Attribute(expected_attribute("author", "John Doe"))),
+    expected_piece(input, ":version: 1.0", Element::Attribute(expected_attribute("version", "1.0"))),
+    expected_inline_paragraph(input, "Written by {author}, version {version}.", vec![
+      expected_piece(input, "Written by ", Element::Text),
+      expected_piece(input, "{author}", Element::Text).add_attribute(expected_attribute("value", "John Doe")),
+      expected_piece(input, ", version ", Element::Text),
+      expected_piece(input, "{version}", Element::Text).add_attribute(expected_attribute("value", "1.0")),
+      expected_span(input, input.find("{version}.").unwrap() + "{version}".len(), ".", Element::Text),
+    ]),
+  ]), ast);
+  Ok(())
+}
+
 
 // --------------------------------------------------------------------------
 // Helper functions
