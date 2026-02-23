@@ -2865,6 +2865,25 @@ fn parse_audio_macro() -> Result<()> {
   Ok(())
 }
 
+#[test]
+fn parse_youtube_video() -> Result<()> {
+  let input = r#"video::rPQoq7ThGAU[youtube]
+"#;
+
+  let reader = AsciidocReader::new();
+  let opts = options::Opts::parse_from(vec![""].into_iter());
+  let mut env = util::Env::Cache(util::Cache::new());
+  let ast = reader.parse(input, &opts, &mut env)?;
+
+  assert_eq!(expected_ast(input, vec![
+    expected_piece(input, input.trim_end(), Element::ExternalContent)
+      .add_attribute(expected_attribute("type", "video"))
+      .add_attribute(expected_attribute("src", "rPQoq7ThGAU"))
+      .add_positional_attribute(AttributeValue::Ref("youtube")),
+  ]), ast);
+  Ok(())
+}
+
 
 // --------------------------------------------------------------------------
 // Helper functions
