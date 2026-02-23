@@ -16,6 +16,7 @@ block = {
   // verse |
   image_block |
   include_macro |
+  horizontal_rule |
   list |
   attribute_entry_block |
   // Title is nearly the last because it could prevent correct match of others
@@ -73,6 +74,8 @@ title = {
 }
 setext_title_style = { ("="{4,} | "-"{4,} | "~"{4,} | "^"{4,} ) ~ &NEWLINE }
 atx_title_style = { "="+ }
+
+horizontal_rule = { "'''" ~ &(NEWLINE | EOI) }
 
 admonition = { admonition_type ~ ":" ~ line }
 admonition_type = @{ "NOTE" | "TIP" | "IMPORTANT" | "WARNING" | "CAUTION" }

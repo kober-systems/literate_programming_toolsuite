@@ -241,6 +241,7 @@ block = {
   // verse |
   image_block |
   include_macro |
+  horizontal_rule |
   list |
   attribute_entry_block |
   // Title is nearly the last because it could prevent correct match of others
@@ -664,6 +665,8 @@ title = {
 }
 setext_title_style = { ("="{4,} | "-"{4,} | "~"{4,} | "^"{4,} ) ~ &NEWLINE }
 atx_title_style = { "="+ }
+
+horizontal_rule = @{ ("'''" | "---" | "- - -" | "***" | "* * *") ~ &(NEWLINE | EOI) }
 ----
 
 [%collapsible]
@@ -1677,6 +1680,10 @@ image = { "image::" ~ (url | path) ~ inline_attribute_list }
 [source, rust]
 ----
 Rule::image_block => Some(process_image(element, env)),
+Rule::horizontal_rule | Rule::page_break => Some(base.element(Element::ExternalContent).add_attribute(Attribute {
+  key: "kind".to_string(),
+  value: AttributeValue::Ref(if element.as_rule() == Rule::page_break { "page-break" } else { "horizontal-rule" }),
+})),
 ----
 
 [[asciidoc_parser_functions]]

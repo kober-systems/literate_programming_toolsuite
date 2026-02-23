@@ -130,6 +130,10 @@ fn process_element<'a>(
     ),
     Rule::image_block => Some(process_image(element, env)),
     Rule::include_macro => Some(process_include(element, source, env)),
+    Rule::horizontal_rule => Some(base.element(Element::ExternalContent).add_attribute(Attribute {
+      key: "kind".to_string(),
+      value: AttributeValue::Ref("horizontal-rule"),
+    })),
     Rule::block => extract_inner_rule(element, source, env),
     Rule::inline => Some(process_inline(element, base)),
     Rule::EOI => None,

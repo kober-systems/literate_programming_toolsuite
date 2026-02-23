@@ -2347,6 +2347,32 @@ Line three
   Ok(())
 }
 
+// --------------------------------------------------------------------------
+// Horizontal Rules
+// --------------------------------------------------------------------------
+
+#[test]
+fn parse_horizontal_rule() -> Result<()> {
+  let input = r#"Before the rule.
+
+'''
+
+After the rule.
+"#;
+
+  let reader = AsciidocReader::new();
+  let opts = options::Opts::parse_from(vec![""].into_iter());
+  let mut env = util::Env::Cache(util::Cache::new());
+  let ast = reader.parse(input, &opts, &mut env)?;
+
+  assert_eq!(expected_ast(input, vec![
+    expected_paragraph(input, "Before the rule."),
+    expected_piece(input, "'''", Element::ExternalContent).add_attribute(expected_attribute("kind", "horizontal-rule")),
+    expected_paragraph(input, "After the rule."),
+  ]), ast);
+  Ok(())
+}
+
 
 // --------------------------------------------------------------------------
 // Helper functions
