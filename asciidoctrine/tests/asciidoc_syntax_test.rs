@@ -3141,6 +3141,24 @@ fn parse_unconstrained_italic() -> Result<()> {
   Ok(())
 }
 
+#[test]
+fn parse_unconstrained_monospace() -> Result<()> {
+  let input = r#"Show ``mono``spaced text.
+"#;
+
+  let reader = AsciidocReader::new();
+  let opts = options::Opts::parse_from(vec![""].into_iter());
+  let mut env = util::Env::Cache(util::Cache::new());
+  let ast = reader.parse(input, &opts, &mut env)?;
+
+  assert_eq!(expected_ast(input, vec![expected_inline_paragraph(input, input.trim_end(), vec![
+    expected_piece(input, "Show ", Element::Text),
+    expected_styled(input, "``mono``", "monospaced", "mono"),
+    expected_piece(input, "spaced text.", Element::Text),
+  ])]), ast);
+  Ok(())
+}
+
 
 // --------------------------------------------------------------------------
 // Helper functions

@@ -1061,7 +1061,7 @@ Some text is `monospaced`.
 [[inline_elements]]
 [source, pest]
 ----
-monospaced = ${ inline_anchor* ~ (("+" ~ (!"+" ~ linechar)+ ~ "+") | ("`" ~ (!"`" ~ linechar)+ ~ "`")) }
+monospaced = ${ inline_anchor* ~ (("+" ~ (!"+" ~ linechar)+ ~ "+") | ("``" ~ (!"``" ~ linechar)+ ~ "``") | ("`" ~ (!"`" ~ linechar)+ ~ "`")) }
 ----
 ====
 

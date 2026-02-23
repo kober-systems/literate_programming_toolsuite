@@ -238,7 +238,7 @@ strong = ${ ("**" ~ (!"**" ~ linechar)+ ~ "**") | ("*" ~ (!"*" ~ linechar)+ ~ "*
 
 emphasized = ${ ("__" ~ (!"__" ~ linechar)+ ~ "__") | ("_" ~ (!"_" ~ linechar)+ ~ "_") }
 
-monospaced = ${ inline_anchor* ~ (("+" ~ (!"+" ~ linechar)+ ~ "+") | ("`" ~ (!"`" ~ linechar)+ ~ "`")) }
+monospaced = ${ inline_anchor* ~ (("+" ~ (!"+" ~ linechar)+ ~ "+") | ("``" ~ (!"``" ~ linechar)+ ~ "``") | ("`" ~ (!"`" ~ linechar)+ ~ "`")) }
 
 subscript = ${ "~" ~ (!"~" ~ linechar)+ ~ "~" }
 superscript = ${ "^" ~ (!"^" ~ linechar)+ ~ "^" }
