@@ -187,8 +187,9 @@ fn process_element<'a>(
       }
       Some(item)
     },
-    Rule::bullet_list_element | Rule::number_bullet_list_element => Some(
-      element
+    Rule::bullet_list_element | Rule::number_bullet_list_element => {
+      let is_bullet = element.as_rule() == Rule::bullet_list_element;
+      let mut item = element
         .clone()
         .into_inner()
         .fold(set_span(&element), |base, sub| match sub.as_rule() {
@@ -202,8 +203,31 @@ fn process_element<'a>(
             base.children.push(set_span(&sub));
             base
           }
-        }),
-    ),
+        });
+      if is_bullet {
+        if let Some(paragraph) = item.children.first_mut() {
+          let checked = if paragraph.content.starts_with("[*] ") || paragraph.content.starts_with("[x] ") {
+            Some("true")
+          } else if paragraph.content.starts_with("[ ] ") {
+            Some("false")
+          } else {
+            None
+          };
+          if let Some(checked) = checked {
+            paragraph.content = &paragraph.content[4..];
+            paragraph.start += 4;
+            paragraph.start_col += 4;
+            paragraph.children = parse_paragraph(paragraph.content)
+              .into_iter().map(|child| child.add_offset(paragraph)).collect();
+            item.attributes.push(Attribute {
+              key: "checked".to_string(),
+              value: AttributeValue::Ref(checked),
+            });
+          }
+        }
+      }
+      Some(item)
+    },
     Rule::image_block => Some(process_image(element, env)),
     Rule::include_macro => Some(process_include(element, source, env)),
     Rule::horizontal_rule | Rule::page_break => Some(base.element(Element::ExternalContent).add_attribute(Attribute {
