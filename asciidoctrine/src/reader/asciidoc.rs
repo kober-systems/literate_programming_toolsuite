@@ -783,28 +783,21 @@ fn process_xref<'a>(element: Pair<'a, asciidoc::Rule>, base: ElementSpan<'a>) ->
 }
 
 fn process_footnote<'a>(element: Pair<'a, asciidoc::Rule>, base: ElementSpan<'a>) -> ElementSpan<'a> {
-  let kind = match element.as_rule() {
-    Rule::footnoteref => "ref",
-    _ => "note",
-  };
-  let base = element
-    .into_inner()
-    .fold(base.element(Element::Footnote), |base, element| match element.as_rule() {
-      Rule::inline_attribute_list => process_inline_attribute_list(element, base),
-      _ => base.add_child(set_span(&element)),
-    })
-    .add_attribute(Attribute {
-      key: "kind".to_string(),
-      value: AttributeValue::Ref(kind),
-    });
-
-  match base.positional_attributes.get(0) {
-    Some(value) => base.clone().add_attribute(Attribute {
-      key: "content".to_string(),
-      value: AttributeValue::String(value.as_str().to_string()),
-    }),
-    None => base,
+  let reference = element.as_rule() == Rule::footnoteref;
+  let mut base = base.element(Element::Footnote);
+  if let Some(list) = element.into_inner().next() {
+    let contents = list.as_str().strip_prefix('[').and_then(|s| s.strip_suffix(']')).unwrap_or("");
+    if reference {
+      let (id, content) = contents.split_once(',').unwrap_or((contents, ""));
+      base = base.add_attribute(Attribute { key: "id".to_string(), value: AttributeValue::Ref(id) });
+      if !content.is_empty() {
+        base = base.add_attribute(Attribute { key: "content".to_string(), value: AttributeValue::Ref(content) });
+      }
+    } else {
+      base = base.add_attribute(Attribute { key: "content".to_string(), value: AttributeValue::Ref(contents) });
+    }
   }
+  base
 }
 
 fn process_image<'a>(element: Pair<'a, asciidoc::Rule>, env: &mut Env) -> ElementSpan<'a> {

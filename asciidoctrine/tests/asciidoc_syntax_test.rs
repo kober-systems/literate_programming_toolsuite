@@ -3366,6 +3366,46 @@ This paragraph has a role.
   Ok(())
 }
 
+// --------------------------------------------------------------------------
+// Footnotes
+// --------------------------------------------------------------------------
+
+#[test]
+fn parse_footnote() -> Result<()> {
+  let input = r#"This has a footnotefootnote:[This is the footnote text.].
+
+And another with a ref.footnoteref:[ref1,Reference footnote]
+
+Later: footnoteref:[ref1]
+"#;
+
+  let reader = AsciidocReader::new();
+  let opts = options::Opts::parse_from(vec![""].into_iter());
+  let mut env = util::Env::Cache(util::Cache::new());
+  let ast = reader.parse(input, &opts, &mut env)?;
+
+  assert_eq!(expected_ast(input, vec![
+    expected_inline_paragraph(input, "This has a footnotefootnote:[This is the footnote text.].", vec![
+      expected_piece(input, "This has a footnote", Element::Text),
+      expected_piece(input, "footnote:[This is the footnote text.]", Element::Footnote)
+        .add_attribute(expected_attribute("content", "This is the footnote text.")),
+      expected_span(input, input.find("footnote:[This is the footnote text.]").unwrap() + "footnote:[This is the footnote text.]".len(), ".", Element::Text),
+    ]),
+    expected_inline_paragraph(input, "And another with a ref.footnoteref:[ref1,Reference footnote]", vec![
+      expected_piece(input, "And another with a ref.", Element::Text),
+      expected_piece(input, "footnoteref:[ref1,Reference footnote]", Element::Footnote)
+        .add_attribute(expected_attribute("id", "ref1"))
+        .add_attribute(expected_attribute("content", "Reference footnote")),
+    ]),
+    expected_inline_paragraph(input, "Later: footnoteref:[ref1]", vec![
+      expected_piece(input, "Later: ", Element::Text),
+      expected_piece(input, "footnoteref:[ref1]", Element::Footnote)
+        .add_attribute(expected_attribute("id", "ref1")),
+    ]),
+  ]), ast);
+  Ok(())
+}
+
 
 // --------------------------------------------------------------------------
 // Helper functions
