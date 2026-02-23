@@ -2511,6 +2511,54 @@ fn parse_inline_image() -> Result<()> {
   Ok(())
 }
 
+// --------------------------------------------------------------------------
+// Numbered Lists
+// --------------------------------------------------------------------------
+
+#[test]
+fn parse_numbered_list() -> Result<()> {
+  let input = r#". First item
+. Second item
+. Third item
+"#;
+
+  let reader = AsciidocReader::new();
+  let opts = options::Opts::parse_from(vec![""].into_iter());
+  let mut env = util::Env::Cache(util::Cache::new());
+  let ast = reader.parse(input, &opts, &mut env)?;
+
+  assert_eq!(expected_ast(input, vec![expected_numbered_list(input, &[
+    (". First item\n", "First item", 1),
+    (". Second item\n", "Second item", 1),
+    (". Third item\n", "Third item", 1),
+  ])]), ast);
+  Ok(())
+}
+
+#[test]
+fn parse_nested_numbered_list() -> Result<()> {
+  let input = r#". First level
+.. Second level
+... Third level
+.. Back to second level
+. Back to first level
+"#;
+
+  let reader = AsciidocReader::new();
+  let opts = options::Opts::parse_from(vec![""].into_iter());
+  let mut env = util::Env::Cache(util::Cache::new());
+  let ast = reader.parse(input, &opts, &mut env)?;
+
+  assert_eq!(expected_ast(input, vec![expected_numbered_list(input, &[
+    (". First level\n", "First level", 1),
+    (".. Second level\n", "Second level", 2),
+    ("... Third level\n", "Third level", 3),
+    (".. Back to second level\n", "Back to second level", 2),
+    (". Back to first level\n", "Back to first level", 1),
+  ])]), ast);
+  Ok(())
+}
+
 
 // --------------------------------------------------------------------------
 // Helper functions
