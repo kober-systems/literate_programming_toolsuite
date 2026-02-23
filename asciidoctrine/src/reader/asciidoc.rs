@@ -389,7 +389,7 @@ fn process_inline<'a>(element: Pair<'a, asciidoc::Rule>, base: ElementSpan<'a>) 
   element
     .into_inner()
     .fold(base, |base, element| match element.as_rule() {
-      Rule::monospaced | Rule::strong | Rule::emphasized | Rule::subscript | Rule::superscript => {
+      Rule::monospaced | Rule::strong | Rule::emphasized | Rule::subscript | Rule::superscript | Rule::highlight => {
         let base = base.element(Element::Styled).add_attribute(Attribute {
           key: "style".to_string(),
           value: AttributeValue::Ref(match element.as_rule() {
@@ -398,6 +398,7 @@ fn process_inline<'a>(element: Pair<'a, asciidoc::Rule>, base: ElementSpan<'a>) 
             Rule::emphasized => "em",
             Rule::subscript => "subscript",
             Rule::superscript => "superscript",
+            Rule::highlight => "mark",
             _ => "not_supported",
           }),
         });

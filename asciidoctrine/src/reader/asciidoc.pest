@@ -194,6 +194,7 @@ inline = {
   monospaced |
   subscript |
   superscript |
+  highlight |
   quoted |
   footnote |
   footnoteref |
@@ -210,6 +211,7 @@ monospaced = ${ inline_anchor* ~ (("+" ~ (!"+" ~ linechar)+ ~ "+") | ("`" ~ (!"`
 
 subscript = ${ "~" ~ (!"~" ~ linechar)+ ~ "~" }
 superscript = ${ "^" ~ (!"^" ~ linechar)+ ~ "^" }
+highlight = ${ "#" ~ (!"#" ~ linechar)+ ~ "#" }
 
 continuation = { NEWLINE ~ "+" ~ NEWLINE }
 

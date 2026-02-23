@@ -32,6 +32,7 @@ inline = {
   monospaced |
   subscript |
   superscript |
+  highlight |
   quoted |
   footnote |
   footnoteref |
@@ -1025,6 +1026,7 @@ Rule::monospaced | Rule::strong | Rule::emphasized | Rule::subscript | Rule::sup
       Rule::emphasized => "em",
       Rule::subscript => "subscript",
       Rule::superscript => "superscript",
+      Rule::highlight => "mark",
       _ => "not_supported",
     }),
   });
@@ -1544,6 +1546,7 @@ nicht in den Haupttext gehört. Hier bieten sich Fußnoten an.
 [[inline_elements]]
 [source, pest]
 ----
+highlight = ${ "#" ~ (!"#" ~ linechar)+ ~ "#" }
 footnote = { "footnote:" ~ inline_attribute_list }
 footnoteref = { "footnoteref:" ~ inline_attribute_list }
 

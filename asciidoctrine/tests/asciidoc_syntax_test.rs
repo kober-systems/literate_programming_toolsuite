@@ -2246,6 +2246,28 @@ fn parse_superscript() -> Result<()> {
   Ok(())
 }
 
+// --------------------------------------------------------------------------
+// Inline Formatting - Highlight/Mark
+// --------------------------------------------------------------------------
+
+#[test]
+fn parse_highlight() -> Result<()> {
+  let input = r#"This is #highlighted text# in a sentence.
+"#;
+
+  let reader = AsciidocReader::new();
+  let opts = options::Opts::parse_from(vec![""].into_iter());
+  let mut env = util::Env::Cache(util::Cache::new());
+  let ast = reader.parse(input, &opts, &mut env)?;
+
+  assert_eq!(expected_ast(input, vec![expected_inline_paragraph(input, input.trim_end(), vec![
+    expected_piece(input, "This is ", Element::Text),
+    expected_styled(input, "#highlighted text#", "mark", "highlighted text"),
+    expected_piece(input, " in a sentence.", Element::Text),
+  ])]), ast);
+  Ok(())
+}
+
 
 // --------------------------------------------------------------------------
 // Helper functions
