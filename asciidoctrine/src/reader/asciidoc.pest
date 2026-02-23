@@ -71,7 +71,7 @@ attribute_entry = { ":" ~ identifier ~ ":" ~ attribute_entry_value? ~ &NEWLINE }
 attribute_entry_value = @{ (!NEWLINE ~ ANY)+ }
 attribute_entry_block = _{ attribute_entry ~ NEWLINE }
 
-title_block = { anchor* ~ title }
+title_block = { (anchor | attribute_list)* ~ title }
 title = {
   (line ~ NEWLINE ~ setext_title_style ) |
   (atx_title_style ~ line)

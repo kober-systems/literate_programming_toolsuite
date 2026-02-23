@@ -3057,6 +3057,50 @@ endif::[]
   Ok(())
 }
 
+// --------------------------------------------------------------------------
+// Bibliography References
+// --------------------------------------------------------------------------
+
+#[test]
+fn parse_bibliography() -> Result<()> {
+  let input = r#"= Document Title
+
+As mentioned in <<ref1>>, this is important.
+
+[bibliography]
+== References
+
+- [[[ref1]]] Smith, John. _The Book_. 2020.
+- [[[ref2]]] Doe, Jane. _Another Book_. 2021.
+"#;
+
+  let reader = AsciidocReader::new();
+  let opts = options::Opts::parse_from(vec![""].into_iter());
+  let mut env = util::Env::Cache(util::Cache::new());
+  let ast = reader.parse(input, &opts, &mut env)?;
+
+  assert_eq!(expected_ast(input, vec![
+    expected_piece(input, "= Document Title", Element::Title { level: 1 })
+      .add_attribute(expected_attribute("name", "Document Title")),
+    expected_inline_paragraph(input, "As mentioned in <<ref1>>, this is important.", vec![
+      expected_piece(input, "As mentioned in ", Element::Text),
+      expected_piece(input, "<<ref1>>", Element::XRef).add_attribute(expected_attribute("id", "ref1")),
+      expected_piece(input, ", this is important.", Element::Text),
+    ]),
+    expected_piece(input, "[bibliography]\n== References", Element::Title { level: 2 })
+      .add_attribute(expected_attribute("name", "References"))
+      .add_positional_attribute(AttributeValue::Ref("bibliography")),
+    expected_piece(input, "- [[[ref1]]] Smith, John. _The Book_. 2020.\n- [[[ref2]]] Doe, Jane. _Another Book_. 2021.\n", Element::List(ListType::Bullet))
+      .add_child(expected_piece(input, "- [[[ref1]]] Smith, John. _The Book_. 2020.\n", Element::ListItem(1))
+        .add_attribute(expected_attribute("anchor", "ref1"))
+        .add_child(expected_paragraph(input, "Smith, John. _The Book_. 2020.")))
+      .add_child(expected_piece(input, "- [[[ref2]]] Doe, Jane. _Another Book_. 2021.\n", Element::ListItem(1))
+        .add_attribute(expected_attribute("anchor", "ref2"))
+        .add_child(expected_paragraph(input, "Doe, Jane. _Another Book_. 2021."))),
+  ]), ast);
+  Ok(())
+}
+
 
 // --------------------------------------------------------------------------
 // Helper functions

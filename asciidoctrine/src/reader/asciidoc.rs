@@ -133,6 +133,7 @@ fn process_element<'a>(
         match subelement.as_rule() {
           Rule::title => process_title(subelement, base.clone()),
           Rule::anchor => process_anchor(subelement, base),
+          Rule::attribute_list => process_attribute_list(subelement, base),
           // We just take the attributes at the beginning
           // of the element.
           _ => base,
@@ -243,6 +244,20 @@ fn process_element<'a>(
         });
       if is_bullet {
         if let Some(paragraph) = item.children.first_mut() {
+          if let Some(rest) = paragraph.content.strip_prefix("[[[") {
+            if let Some((anchor, content)) = rest.split_once("]]] ") {
+              let skipped = paragraph.content.len() - content.len();
+              let anchor = &paragraph.content[3..3 + anchor.len()];
+              paragraph.content = content;
+              paragraph.start += skipped;
+              paragraph.start_col += skipped;
+              paragraph.children = vec![paragraph.clone().element(Element::Text)];
+              paragraph.children[0].children.clear();
+              item.attributes.push(Attribute {
+                key: "anchor".to_string(), value: AttributeValue::Ref(anchor),
+              });
+            }
+          }
           let checked = if paragraph.content.starts_with("[*] ") || paragraph.content.starts_with("[x] ") {
             Some("true")
           } else if paragraph.content.starts_with("[ ] ") {
