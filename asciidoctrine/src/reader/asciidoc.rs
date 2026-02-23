@@ -75,6 +75,26 @@ fn process_element<'a>(
       }))
     }
     Rule::paragraph => Some(process_paragraph(element)),
+    Rule::admonition => {
+      let mut block = base.element(Element::TypedBlock { kind: BlockType::Example });
+      for part in element.into_inner() {
+        match part.as_rule() {
+          Rule::admonition_type => {
+            block = block.add_positional_attribute(AttributeValue::Ref(part.as_str()));
+          }
+          Rule::line => {
+            let mut paragraph = from_element(&part, Element::Paragraph);
+            paragraph.children = parse_paragraph(part.as_str())
+              .into_iter()
+              .map(|child| child.add_offset(&paragraph))
+              .collect();
+            block.children.push(paragraph);
+          }
+          _ => {}
+        }
+      }
+      Some(block)
+    },
     Rule::list => extract_inner_rule(element, source, env),
     Rule::list_paragraph => Some(process_paragraph(element)),
     Rule::other_list_inline => Some(from_element(&element, Element::Text)),

@@ -2,7 +2,7 @@ asciidoc = _{ (NEWLINE* ~ block)*  ~ NEWLINE* ~ EOI }
 
 block = {
   delimited_block |
-  // admonition |
+  admonition |
   // example |
   // fenced |
   // listing |
@@ -73,6 +73,9 @@ title = {
 }
 setext_title_style = { ("="{4,} | "-"{4,} | "~"{4,} | "^"{4,} ) ~ &NEWLINE }
 atx_title_style = { "="+ }
+
+admonition = { admonition_type ~ ":" ~ line }
+admonition_type = @{ "NOTE" | "TIP" | "IMPORTANT" | "WARNING" | "CAUTION" }
 
 paragraph = { anchor* ~ paragraph_content }
 paragraph_content = ${ (!empty_lines ~ !EOI ~ ANY)+ }
