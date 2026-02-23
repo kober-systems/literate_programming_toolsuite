@@ -546,8 +546,13 @@ fn process_delimited_inner<'a>(
         {
           let ast = AsciidocParser::parse(Rule::asciidoc, element.as_str()).unwrap();
 
+          let inner_span = set_span(&element);
           for element in ast {
             if let Some(e) = process_element(element, source, env) {
+              let mut e = e.add_offset(&inner_span);
+              for child in &mut e.children {
+                *child = child.clone().add_offset(&inner_span);
+              }
               base.children.push(e);
             }
           }

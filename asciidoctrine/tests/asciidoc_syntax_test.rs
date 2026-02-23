@@ -1990,6 +1990,31 @@ This is a paragraph after the note.
 }
 
 #[test]
+fn parse_admonition_block() -> Result<()> {
+  let input = r#"[WARNING]
+====
+This is a warning block.
+
+It can contain multiple paragraphs.
+====
+"#;
+
+  let reader = AsciidocReader::new();
+  let opts = options::Opts::parse_from(vec![""].into_iter());
+  let mut env = util::Env::Cache(util::Cache::new());
+  let ast = reader.parse(input, &opts, &mut env)?;
+
+  assert_eq!(expected_ast(input, vec![
+    expected_piece(input, input.trim_end(), Element::TypedBlock { kind: BlockType::Example })
+      .add_positional_attribute(AttributeValue::Ref("WARNING"))
+      .add_attribute(expected_attribute("content", "This is a warning block.\n\nIt can contain multiple paragraphs."))
+      .add_child(expected_paragraph(input, "This is a warning block."))
+      .add_child(expected_paragraph(input, "It can contain multiple paragraphs.")),
+  ]), ast);
+  Ok(())
+}
+
+#[test]
 fn parse_all_admonition_types() -> Result<()> {
   let input = r#"NOTE: Note text
 
