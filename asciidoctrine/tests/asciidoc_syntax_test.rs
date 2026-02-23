@@ -1697,3 +1697,246 @@ More content after the include.
   Ok(())
 }
 
+#[test]
+fn parse_nested_include() -> Result<()> {
+  let input = r#"= Master Document
+
+Here we include a parent document:
+
+include::parent.adoc[]
+
+Back to the master document.
+"#;
+
+  let parent_content = r#"Parent intro.
+
+include::child.adoc[]
+
+Parent outro.
+"#;
+
+  let child_content = r#"Child content.
+"#;
+
+  let ast = AST {
+    content: input,
+    elements: vec![
+      ElementSpan {
+        source: None,
+        content: "= Master Document",
+        element: Element::Title { level: 1 },
+        start: 0,
+        end: 17,
+        start_line: 1,
+        start_col: 1,
+        end_line: 1,
+        end_col: 18,
+        children: Vec::new(),
+        positional_attributes: Vec::new(),
+        attributes: vec![Attribute {
+          key: "name".to_string(),
+          value: AttributeValue::Ref("Master Document"),
+        }],
+      },
+      ElementSpan {
+        source: None,
+        content: "Here we include a parent document:",
+        element: Element::Paragraph,
+        start: 19,
+        end: 53,
+        start_line: 3,
+        start_col: 1,
+        end_line: 3,
+        end_col: 35,
+        children: vec![ElementSpan {
+          source: None,
+          content: "Here we include a parent document:",
+          element: Element::Text,
+          start: 19,
+          end: 53,
+          start_line: 3,
+          start_col: 1,
+          end_line: 3,
+          end_col: 35,
+          children: Vec::new(),
+          positional_attributes: Vec::new(),
+          attributes: Vec::new(),
+        }],
+        positional_attributes: Vec::new(),
+        attributes: Vec::new(),
+      },
+      ElementSpan {
+        source: None,
+        content: "include::parent.adoc[]",
+        element: Element::IncludeElement(IncludeElement::from_data(
+          parent_content.to_string(),
+          AST {
+            content: parent_content,
+            elements: vec![
+              ElementSpan {
+                source: Some("parent.adoc".to_string()),
+                content: "Parent intro.",
+                element: Element::Paragraph,
+                start: 0,
+                end: 13,
+                start_line: 1,
+                start_col: 1,
+                end_line: 1,
+                end_col: 14,
+                children: vec![ElementSpan {
+                  source: None,
+                  content: "Parent intro.",
+                  element: Element::Text,
+                  start: 0,
+                  end: 13,
+                  start_line: 1,
+                  start_col: 1,
+                  end_line: 1,
+                  end_col: 14,
+                  children: Vec::new(),
+                  positional_attributes: Vec::new(),
+                  attributes: Vec::new(),
+                }],
+                positional_attributes: Vec::new(),
+                attributes: Vec::new(),
+              },
+              ElementSpan {
+                source: Some("parent.adoc".to_string()),
+                content: "include::child.adoc[]",
+                element: Element::IncludeElement(IncludeElement::from_data(
+                  child_content.to_string(),
+                  AST {
+                    content: child_content,
+                    elements: vec![ElementSpan {
+                      source: Some("child.adoc".to_string()),
+                      content: "Child content.",
+                      element: Element::Paragraph,
+                      start: 0,
+                      end: 14,
+                      start_line: 1,
+                      start_col: 1,
+                      end_line: 1,
+                      end_col: 15,
+                      children: vec![ElementSpan {
+                        source: None,
+                        content: "Child content.",
+                        element: Element::Text,
+                        start: 0,
+                        end: 14,
+                        start_line: 1,
+                        start_col: 1,
+                        end_line: 1,
+                        end_col: 15,
+                        children: Vec::new(),
+                        positional_attributes: Vec::new(),
+                        attributes: Vec::new(),
+                      }],
+                      positional_attributes: Vec::new(),
+                      attributes: Vec::new(),
+                    }],
+                    attributes: vec![Attribute {
+                      key: "source".to_string(),
+                      value: AttributeValue::String("child.adoc".to_string()),
+                    }],
+                  },
+                )),
+                start: 15,
+                end: 36,
+                start_line: 3,
+                start_col: 1,
+                end_line: 3,
+                end_col: 22,
+                children: Vec::new(),
+                positional_attributes: Vec::new(),
+                attributes: vec![Attribute {
+                  key: "path".to_string(),
+                  value: AttributeValue::Ref("child.adoc"),
+                }],
+              },
+              ElementSpan {
+                source: Some("parent.adoc".to_string()),
+                content: "Parent outro.",
+                element: Element::Paragraph,
+                start: 38,
+                end: 51,
+                start_line: 5,
+                start_col: 1,
+                end_line: 5,
+                end_col: 14,
+                children: vec![ElementSpan {
+                  source: None,
+                  content: "Parent outro.",
+                  element: Element::Text,
+                  start: 38,
+                  end: 51,
+                  start_line: 5,
+                  start_col: 1,
+                  end_line: 5,
+                  end_col: 14,
+                  children: Vec::new(),
+                  positional_attributes: Vec::new(),
+                  attributes: Vec::new(),
+                }],
+                positional_attributes: Vec::new(),
+                attributes: Vec::new(),
+              },
+            ],
+            attributes: vec![Attribute {
+              key: "source".to_string(),
+              value: AttributeValue::String("parent.adoc".to_string()),
+            }],
+          },
+        )),
+        start: 55,
+        end: 77,
+        start_line: 5,
+        start_col: 1,
+        end_line: 5,
+        end_col: 23,
+        children: Vec::new(),
+        positional_attributes: Vec::new(),
+        attributes: vec![Attribute {
+          key: "path".to_string(),
+          value: AttributeValue::Ref("parent.adoc"),
+        }],
+      },
+      ElementSpan {
+        source: None,
+        content: "Back to the master document.",
+        element: Element::Paragraph,
+        start: 79,
+        end: 107,
+        start_line: 7,
+        start_col: 1,
+        end_line: 7,
+        end_col: 29,
+        children: vec![ElementSpan {
+          source: None,
+          content: "Back to the master document.",
+          element: Element::Text,
+          start: 79,
+          end: 107,
+          start_line: 7,
+          start_col: 1,
+          end_line: 7,
+          end_col: 29,
+          children: Vec::new(),
+          positional_attributes: Vec::new(),
+          attributes: Vec::new(),
+        }],
+        positional_attributes: Vec::new(),
+        attributes: Vec::new(),
+      },
+    ],
+    attributes: Vec::new(),
+  };
+
+  let reader = AsciidocReader::new();
+  let opts = options::Opts::parse_from(vec![""].into_iter());
+  let mut env = util::Env::Cache(util::Cache::new());
+  env.write("parent.adoc", parent_content)?;
+  env.write("child.adoc", child_content)?;
+  assert_eq!(ast, reader.parse(input, &opts, &mut env)?);
+  Ok(())
+}
+

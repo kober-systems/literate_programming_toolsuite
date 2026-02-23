@@ -814,7 +814,7 @@ fn process_include<'a>(
           let mut elements = Vec::new();
           for element in ast {
             if let Some(mut element) = process_element(element, &path, env) {
-              if lines.is_some() || tag.is_some() || leveloffset.is_some() || anchored {
+              if lines.is_some() || tag.is_some() || leveloffset.is_some() || anchored || !source.is_empty() || selected.contains("include::") {
                 element.source = Some(path.to_string());
               }
               if let (Some(offset), Element::Title { level }) = (leveloffset, &mut element.element) {
