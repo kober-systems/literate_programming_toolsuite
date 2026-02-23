@@ -100,6 +100,7 @@ impl crate::Reader for AsciidocReader {
     let mut elements = Vec::new();
 
     let mut defined = std::collections::HashMap::<String, &'a str>::new();
+    let mut counters = std::collections::HashMap::<&str, usize>::new();
     for element in ast {
       if let Some(element) = process_element(element, source.unwrap_or(""), env) {
         if let Element::Attribute(attribute) = &element.element {
@@ -107,6 +108,12 @@ impl crate::Reader for AsciidocReader {
             defined.insert(attribute.key.clone(), value);
           }
         } else {
+          if matches!(element.element, Element::Title { level: 1 }) {
+            if let Some(Attribute { value: AttributeValue::Ref(title), .. }) =
+              element.attributes.iter().find(|attribute| attribute.key == "name") {
+              defined.insert("doctitle".to_string(), *title);
+            }
+          }
           for child in &mut element.children {
             if let Some(key) = child.content.strip_prefix('{').and_then(|s| s.strip_suffix('}')) {
               let value = if let Some(name) = key.strip_prefix("counter:") {

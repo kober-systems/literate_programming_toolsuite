@@ -36,6 +36,7 @@ impl crate::Reader for AsciidocReader {
     let mut elements = Vec::new();
 
     let mut defined = std::collections::HashMap::new();
+    let mut counters = std::collections::HashMap::<&str, usize>::new();
     for element in ast {
       if let Some(mut element) = process_element(element, source.unwrap_or(""), env) {
         if let Element::Attribute(attribute) = &element.element {
@@ -43,13 +44,23 @@ impl crate::Reader for AsciidocReader {
             defined.insert(attribute.key.clone(), value);
           }
         } else {
+          if matches!(element.element, Element::Title { level: 1 }) {
+            if let Some(Attribute { value: AttributeValue::Ref(title), .. }) =
+              element.attributes.iter().find(|attribute| attribute.key == "name") {
+              defined.insert("doctitle".to_string(), *title);
+            }
+          }
           for child in &mut element.children {
             if let Some(key) = child.content.strip_prefix('{').and_then(|s| s.strip_suffix('}')) {
-              if let Some(value) = defined.get(key) {
-                child.attributes.push(Attribute {
-                  key: "value".to_string(),
-                  value: AttributeValue::Ref(value),
-                });
+              let value = if let Some(name) = key.strip_prefix("counter:") {
+                let counter = counters.entry(name).or_default();
+                *counter += 1;
+                Some(AttributeValue::String(counter.to_string()))
+              } else {
+                defined.get(key).map(|value| AttributeValue::Ref(value))
+              };
+              if let Some(value) = value {
+                child.attributes.push(Attribute { key: "value".to_string(), value });
               }
             }
           }

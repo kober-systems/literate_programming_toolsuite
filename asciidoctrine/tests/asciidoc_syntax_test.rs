@@ -2452,6 +2452,41 @@ Written by {author}, version {version}.
   Ok(())
 }
 
+#[test]
+fn parse_builtin_attributes() -> Result<()> {
+  let input = r#"= Document Title
+
+Document title is {doctitle}.
+
+This document has {counter:mycounter} references.
+And another {counter:mycounter}.
+"#;
+
+  let reader = AsciidocReader::new();
+  let opts = options::Opts::parse_from(vec![""].into_iter());
+  let mut env = util::Env::Cache(util::Cache::new());
+  let ast = reader.parse(input, &opts, &mut env)?;
+
+  assert_eq!(expected_ast(input, vec![
+    expected_piece(input, "= Document Title", Element::Title { level: 1 })
+      .add_attribute(expected_attribute("name", "Document Title")),
+    expected_inline_paragraph(input, "Document title is {doctitle}.", vec![
+      expected_piece(input, "Document title is ", Element::Text),
+      expected_piece(input, "{doctitle}", Element::Text).add_attribute(expected_attribute("value", "Document Title")),
+      expected_span(input, input.find("{doctitle}.").unwrap() + "{doctitle}".len(), ".", Element::Text),
+    ]),
+    expected_inline_paragraph(input, "This document has {counter:mycounter} references.\nAnd another {counter:mycounter}.", vec![
+      expected_piece(input, "This document has ", Element::Text),
+      expected_piece(input, "{counter:mycounter}", Element::Text).add_attribute(expected_attribute("value", "1")),
+      expected_piece(input, " references.\nAnd another ", Element::Text),
+      expected_span(input, input.rfind("{counter:mycounter}").unwrap(), "{counter:mycounter}", Element::Text)
+        .add_attribute(expected_attribute("value", "2")),
+      expected_span(input, input.len() - 2, ".", Element::Text),
+    ]),
+  ]), ast);
+  Ok(())
+}
+
 
 // --------------------------------------------------------------------------
 // Helper functions

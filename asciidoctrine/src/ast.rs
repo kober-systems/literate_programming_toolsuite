@@ -197,10 +197,16 @@ pub enum BlockType {
   Example,
 }
 
-#[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
+#[derive(Debug, Clone, Deserialize, Serialize)]
 pub enum AttributeValue<'a> {
   String(String),
   Ref(&'a str),
+}
+
+impl PartialEq for AttributeValue<'_> {
+  fn eq(&self, other: &Self) -> bool {
+    self.as_str() == other.as_str()
+  }
 }
 
 impl AttributeValue<'_> {

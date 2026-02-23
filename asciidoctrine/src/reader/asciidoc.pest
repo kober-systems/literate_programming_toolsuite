@@ -212,7 +212,7 @@ inline = {
 other_inline = @{ (!inline ~ ANY)+ }
 inline_parser = ${ (inline | other_inline)* ~ EOI }
 
-attribute_reference = { "{" ~ identifier ~ "}" }
+attribute_reference = { "{" ~ ("counter:" ~ identifier | identifier) ~ "}" }
 
 hard_break = ${ " " ~ break_marker }
 break_marker = @{ "+" ~ NEWLINE }
