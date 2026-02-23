@@ -75,7 +75,7 @@ title = {
 setext_title_style = { ("="{4,} | "-"{4,} | "~"{4,} | "^"{4,} ) ~ &NEWLINE }
 atx_title_style = { "="+ }
 
-horizontal_rule = { "'''" ~ &(NEWLINE | EOI) }
+horizontal_rule = @{ ("'''" | "---" | "- - -" | "***" | "* * *") ~ &(NEWLINE | EOI) }
 
 admonition = { admonition_type ~ ":" ~ line }
 admonition_type = @{ "NOTE" | "TIP" | "IMPORTANT" | "WARNING" | "CAUTION" }

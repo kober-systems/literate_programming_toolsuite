@@ -2373,6 +2373,28 @@ After the rule.
   Ok(())
 }
 
+#[test]
+fn parse_horizontal_rule_variants() -> Result<()> {
+  let input = r#"---
+
+- - -
+
+***
+
+* * *
+"#;
+
+  let reader = AsciidocReader::new();
+  let opts = options::Opts::parse_from(vec![""].into_iter());
+  let mut env = util::Env::Cache(util::Cache::new());
+  let ast = reader.parse(input, &opts, &mut env)?;
+
+  assert_eq!(expected_ast(input, ["---", "- - -", "***", "* * *"].iter().map(|rule| {
+    expected_piece(input, rule, Element::ExternalContent).add_attribute(expected_attribute("kind", "horizontal-rule"))
+  }).collect()), ast);
+  Ok(())
+}
+
 
 // --------------------------------------------------------------------------
 // Helper functions
