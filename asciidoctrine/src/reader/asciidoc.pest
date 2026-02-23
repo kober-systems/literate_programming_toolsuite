@@ -206,6 +206,7 @@ inline = {
   keyboard_macro |
   menu_macro |
   icon_macro |
+  inline_passthrough |
   replacement |
   comment |
   inline_image |
@@ -228,6 +229,7 @@ attribute_reference = { "{" ~ ("counter:" ~ identifier | identifier) ~ "}" }
 keyboard_macro = { ("kbd:" | "btn:") ~ inline_attribute_list }
 menu_macro = { "menu:" ~ identifier ~ inline_attribute_list }
 icon_macro = { "icon:" ~ identifier ~ inline_attribute_list }
+inline_passthrough = { "+++" ~ (!"+++" ~ ANY)+ ~ "+++" | "$$" ~ (!"$$" ~ ANY)+ ~ "$$" }
 
 hard_break = ${ " " ~ break_marker }
 break_marker = @{ "+" ~ NEWLINE }

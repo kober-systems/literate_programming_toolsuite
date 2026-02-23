@@ -3302,6 +3302,41 @@ Also check out <<../parent/doc.adoc#intro>>.
   Ok(())
 }
 
+// --------------------------------------------------------------------------
+// Passthrough Inline
+// --------------------------------------------------------------------------
+
+#[test]
+fn parse_inline_passthrough() -> Result<()> {
+  let input = r#"Use +++<u>underline</u>+++ for HTML.
+
+Or use $$<raw>content$$ for raw text.
+"#;
+
+  let reader = AsciidocReader::new();
+  let opts = options::Opts::parse_from(vec![""].into_iter());
+  let mut env = util::Env::Cache(util::Cache::new());
+  let ast = reader.parse(input, &opts, &mut env)?;
+
+  assert_eq!(expected_ast(input, vec![
+    expected_inline_paragraph(input, "Use +++<u>underline</u>+++ for HTML.", vec![
+      expected_piece(input, "Use ", Element::Text),
+      expected_piece(input, "+++<u>underline</u>+++", Element::Styled)
+        .add_attribute(expected_attribute("style", "passthrough"))
+        .add_attribute(expected_attribute("content", "<u>underline</u>")),
+      expected_piece(input, " for HTML.", Element::Text),
+    ]),
+    expected_inline_paragraph(input, "Or use $$<raw>content$$ for raw text.", vec![
+      expected_piece(input, "Or use ", Element::Text),
+      expected_piece(input, "$$<raw>content$$", Element::Styled)
+        .add_attribute(expected_attribute("style", "passthrough"))
+        .add_attribute(expected_attribute("content", "<raw>content")),
+      expected_piece(input, " for raw text.", Element::Text),
+    ]),
+  ]), ast);
+  Ok(())
+}
+
 
 // --------------------------------------------------------------------------
 // Helper functions

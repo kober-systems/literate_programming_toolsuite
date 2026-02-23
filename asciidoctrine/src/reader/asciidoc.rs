@@ -631,6 +631,13 @@ fn process_inline<'a>(element: Pair<'a, asciidoc::Rule>, base: ElementSpan<'a>) 
         base
       }
       Rule::attribute_reference => base.element(Element::Text),
+      Rule::inline_passthrough => {
+        let fence = if element.as_str().starts_with("+++") { 3 } else { 2 };
+        let content = &element.as_str()[fence..element.as_str().len() - fence];
+        base.element(Element::Styled)
+          .add_attribute(Attribute { key: "style".to_string(), value: AttributeValue::Ref("passthrough") })
+          .add_attribute(Attribute { key: "content".to_string(), value: AttributeValue::Ref(content) })
+      },
       Rule::keyboard_macro => {
         let kind = if element.as_str().starts_with("btn:") { "btn" } else { "kbd" };
         element.into_inner().fold(
