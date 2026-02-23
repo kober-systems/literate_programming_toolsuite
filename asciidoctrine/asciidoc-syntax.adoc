@@ -112,9 +112,27 @@ impl crate::Reader for AsciidocReader {
         element
       };
       let parsed = if element.as_rule() == Rule::conditional_block {
+        let directive = element.as_str();
         let mut parts = element.into_inner();
         let name = parts.next().unwrap();
         let body = parts.next().unwrap();
+        let active = if directive.starts_with("ifeval::") {
+          let expression = name.as_str();
+          [">=", "<=", "==", "!=", ">", "<"].iter().copied().find_map(|operator| {
+            let (left, right) = expression.split_once(operator)?;
+            let left = left.trim().strip_prefix('{')?.strip_suffix('}')?;
+            let left: f64 = defined.get(left)?.trim().parse().ok()?;
+            let right: f64 = right.trim().parse().ok()?;
+            Some(match operator {
+              ">=" => left >= right, "<=" => left <= right,
+              "==" => left == right, "!=" => left != right,
+              ">" => left > right, "<" => left < right, _ => false,
+            })
+          }).unwrap_or(false)
+        } else {
+          defined.contains_key(name.as_str()) == directive.starts_with("ifdef::")
+        };
+        if active {
           let mut paragraph = from_element(&body, Element::Paragraph);
           paragraph.children = parse_paragraph(body.as_str())
             .into_iter().map(|child| child.add_offset(&paragraph)).collect();
@@ -1863,6 +1881,8 @@ Um Bilder einzubinden verwenden wir die übliche Syntax für Macros mit dem Schl
 image_block = { anchor* ~ image }
 image = { "image::" ~ (url | path) ~ inline_attribute_list }
 media_block = { ("video::" | "audio::") ~ path ~ inline_attribute_list }
+conditional_block = { (("ifdef::" | "ifndef::") ~ identifier ~ "[]" | "ifeval::[" ~ conditional_expression ~ "]") ~ NEWLINE ~ conditional_inner ~ NEWLINE ~ "endif::[]" }
+conditional_expression = @{ (!"]" ~ ANY)* }
 conditional_inner = @{ (!(NEWLINE ~ "endif::[]") ~ ANY)* }
 ----
 

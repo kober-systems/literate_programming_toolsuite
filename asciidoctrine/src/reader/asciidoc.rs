@@ -35,7 +35,7 @@ impl crate::Reader for AsciidocReader {
 
     let mut elements = Vec::new();
 
-    let mut defined = std::collections::HashMap::new();
+    let mut defined = std::collections::HashMap::<String, &'a str>::new();
     let mut counters = std::collections::HashMap::<&str, usize>::new();
     for element in ast {
       let element = if element.as_rule() == Rule::block {
@@ -44,11 +44,27 @@ impl crate::Reader for AsciidocReader {
         element
       };
       let parsed = if element.as_rule() == Rule::conditional_block {
-        let enabled = element.as_str().starts_with("ifdef::");
+        let directive = element.as_str();
         let mut parts = element.into_inner();
         let name = parts.next().unwrap();
         let body = parts.next().unwrap();
-        if defined.contains_key(name.as_str()) == enabled {
+        let active = if directive.starts_with("ifeval::") {
+          let expression = name.as_str();
+          [">=", "<=", "==", "!=", ">", "<"].iter().copied().find_map(|operator| {
+            let (left, right) = expression.split_once(operator)?;
+            let left = left.trim().strip_prefix('{')?.strip_suffix('}')?;
+            let left: f64 = defined.get(left)?.trim().parse().ok()?;
+            let right: f64 = right.trim().parse().ok()?;
+            Some(match operator {
+              ">=" => left >= right, "<=" => left <= right,
+              "==" => left == right, "!=" => left != right,
+              ">" => left > right, "<" => left < right, _ => false,
+            })
+          }).unwrap_or(false)
+        } else {
+          defined.contains_key(name.as_str()) == directive.starts_with("ifdef::")
+        };
+        if active {
           let mut paragraph = from_element(&body, Element::Paragraph);
           paragraph.children = parse_paragraph(body.as_str())
             .into_iter().map(|child| child.add_offset(&paragraph)).collect();

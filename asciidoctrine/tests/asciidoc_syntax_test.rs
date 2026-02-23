@@ -3036,6 +3036,27 @@ endif::[]
   Ok(())
 }
 
+#[test]
+fn parse_ifeval_directive() -> Result<()> {
+  let input = r#":version: 2.5
+
+ifeval::[{version} >= 2.0]
+This feature is available in version 2.0+.
+endif::[]
+"#;
+
+  let reader = AsciidocReader::new();
+  let opts = options::Opts::parse_from(vec![""].into_iter());
+  let mut env = util::Env::Cache(util::Cache::new());
+  let ast = reader.parse(input, &opts, &mut env)?;
+
+  assert_eq!(expected_ast(input, vec![
+    expected_piece(input, ":version: 2.5", Element::Attribute(expected_attribute("version", "2.5"))),
+    expected_paragraph(input, "This feature is available in version 2.0+."),
+  ]), ast);
+  Ok(())
+}
+
 
 // --------------------------------------------------------------------------
 // Helper functions
