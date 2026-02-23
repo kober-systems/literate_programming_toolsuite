@@ -730,6 +730,7 @@ fn process_include<'a>(
     .into_inner()
     .flatten()
     .fold(base, |base, element| match element.as_rule() {
+      Rule::inline_anchor => process_inline_anchor(element, base),
       Rule::path => base.add_attribute(Attribute {
         key: "path".to_string(),
         value: AttributeValue::Ref(element.as_str()),
@@ -787,6 +788,7 @@ fn process_include<'a>(
     Some((start.parse::<usize>().ok()?, end.parse::<usize>().ok()?))
   });
   let tag = base.get_attribute("tag").map(str::to_string);
+  let anchored = base.get_attribute("anchor").is_some();
   let leveloffset = base.get_attribute("leveloffset").and_then(|value| value.parse::<i32>().ok());
   let include_el =
     match IncludeElement::from_parser(
@@ -812,7 +814,7 @@ fn process_include<'a>(
           let mut elements = Vec::new();
           for element in ast {
             if let Some(mut element) = process_element(element, &path, env) {
-              if lines.is_some() || tag.is_some() || leveloffset.is_some() {
+              if lines.is_some() || tag.is_some() || leveloffset.is_some() || anchored {
                 element.source = Some(path.to_string());
               }
               if let (Some(offset), Element::Title { level }) = (leveloffset, &mut element.element) {

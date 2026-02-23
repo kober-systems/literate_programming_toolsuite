@@ -2364,7 +2364,7 @@ This one is nested. It is relative to the included document.
 [[blocks]]
 [source, pest]
 ----
-include_macro = { "include::" ~ path ~ inline_attribute_list }
+include_macro = { anchor* ~ "include::" ~ path ~ inline_attribute_list }
 ----
 
 [%collapsible]
@@ -2391,6 +2391,7 @@ fn process_include<'a>(
     .into_inner()
     .flatten()
     .fold(base, |base, element| match element.as_rule() {
+      Rule::inline_anchor => process_inline_anchor(element, base),
       Rule::path => base.add_attribute(Attribute {
         key: "path".to_string(),
         value: AttributeValue::Ref(element.as_str()),
@@ -2432,6 +2433,7 @@ fn process_include<'a>(
     Some((start.parse::<usize>().ok()?, end.parse::<usize>().ok()?))
   });
   let tag = base.get_attribute("tag").map(str::to_string);
+  let anchored = base.get_attribute("anchor").is_some();
   let leveloffset = base.get_attribute("leveloffset").and_then(|value| value.parse::<i32>().ok());
   let include_el =
     match IncludeElement::from_parser(

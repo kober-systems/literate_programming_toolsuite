@@ -1523,3 +1523,177 @@ This is chapter content.
   Ok(())
 }
 
+#[test]
+fn parse_include_with_anchor() -> Result<()> {
+  let input = r#"You can reference this included section <<my-include>>.
+
+[[my-include]]
+include::included.adoc[]
+
+More content after the include.
+"#;
+
+  let included_content = r#"Included paragraph.
+"#;
+
+  let ast = AST {
+    content: input,
+    elements: vec![
+      ElementSpan {
+        source: None,
+        content: "You can reference this included section <<my-include>>.",
+        element: Element::Paragraph,
+        start: 0,
+        end: 55,
+        start_line: 1,
+        start_col: 1,
+        end_line: 1,
+        end_col: 56,
+        children: vec![
+          ElementSpan {
+            source: None,
+            content: "You can reference this included section ",
+            element: Element::Text,
+            start: 0,
+            end: 40,
+            start_line: 1,
+            start_col: 1,
+            end_line: 1,
+            end_col: 41,
+            children: Vec::new(),
+            positional_attributes: Vec::new(),
+            attributes: Vec::new(),
+          },
+          ElementSpan {
+            source: None,
+            content: "<<my-include>>",
+            element: Element::XRef,
+            start: 40,
+            end: 54,
+            start_line: 1,
+            start_col: 41,
+            end_line: 1,
+            end_col: 55,
+            children: Vec::new(),
+            positional_attributes: Vec::new(),
+            attributes: vec![Attribute {
+              key: "id".to_string(),
+              value: AttributeValue::Ref("my-include"),
+            }],
+          },
+          ElementSpan {
+            source: None,
+            content: ".",
+            element: Element::Text,
+            start: 54,
+            end: 55,
+            start_line: 1,
+            start_col: 55,
+            end_line: 1,
+            end_col: 56,
+            children: Vec::new(),
+            positional_attributes: Vec::new(),
+            attributes: Vec::new(),
+          },
+        ],
+        positional_attributes: Vec::new(),
+        attributes: Vec::new(),
+      },
+      ElementSpan {
+        source: None,
+        content: "[[my-include]]\ninclude::included.adoc[]",
+        element: Element::IncludeElement(IncludeElement::from_data(
+          included_content.to_string(),
+          AST {
+            content: included_content,
+            elements: vec![ElementSpan {
+              source: Some("included.adoc".to_string()),
+              content: "Included paragraph.",
+              element: Element::Paragraph,
+              start: 0,
+              end: 19,
+              start_line: 1,
+              start_col: 1,
+              end_line: 1,
+              end_col: 20,
+              children: vec![ElementSpan {
+                source: None,
+                content: "Included paragraph.",
+                element: Element::Text,
+                start: 0,
+                end: 19,
+                start_line: 1,
+                start_col: 1,
+                end_line: 1,
+                end_col: 20,
+                children: Vec::new(),
+                positional_attributes: Vec::new(),
+                attributes: Vec::new(),
+              }],
+              positional_attributes: Vec::new(),
+              attributes: Vec::new(),
+            }],
+            attributes: vec![Attribute {
+              key: "source".to_string(),
+              value: AttributeValue::String("included.adoc".to_string()),
+            }],
+          },
+        )),
+        start: 57,
+        end: 96,
+        start_line: 3,
+        start_col: 1,
+        end_line: 4,
+        end_col: 25,
+        children: Vec::new(),
+        positional_attributes: Vec::new(),
+        attributes: vec![
+          Attribute {
+            key: "anchor".to_string(),
+            value: AttributeValue::Ref("my-include"),
+          },
+          Attribute {
+            key: "path".to_string(),
+            value: AttributeValue::Ref("included.adoc"),
+          },
+        ],
+      },
+      ElementSpan {
+        source: None,
+        content: "More content after the include.",
+        element: Element::Paragraph,
+        start: 98,
+        end: 129,
+        start_line: 6,
+        start_col: 1,
+        end_line: 6,
+        end_col: 32,
+        children: vec![ElementSpan {
+          source: None,
+          content: "More content after the include.",
+          element: Element::Text,
+          start: 98,
+          end: 129,
+          start_line: 6,
+          start_col: 1,
+          end_line: 6,
+          end_col: 32,
+          children: Vec::new(),
+          positional_attributes: Vec::new(),
+          attributes: Vec::new(),
+        }],
+        positional_attributes: Vec::new(),
+        attributes: Vec::new(),
+      },
+    ],
+    attributes: Vec::new(),
+  };
+
+  let reader = AsciidocReader::new();
+  let opts = options::Opts::parse_from(vec![""].into_iter());
+  let mut env = util::Env::Cache(util::Cache::new());
+  env.write("included.adoc", included_content)?;
+  assert_eq!(ast, reader.parse(input, &opts, &mut env)?);
+  Ok(())
+}
+

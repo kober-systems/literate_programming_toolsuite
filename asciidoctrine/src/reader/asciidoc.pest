@@ -134,7 +134,7 @@ delimited_example = {
 
 delimited_verse = { "verse" } // TODO
 
-include_macro = { "include::" ~ path ~ inline_attribute_list }
+include_macro = { anchor* ~ "include::" ~ path ~ inline_attribute_list }
 
 ////////////////////////////////////////////////////////////////////////////////
 // often resused elements
