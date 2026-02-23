@@ -1540,6 +1540,7 @@ and a link to
 ----
 Rule::attribute_reference => base.element(Element::Text),
 Rule::keyboard_macro => {
+  let kind = if element.as_str().starts_with("btn:") { "btn" } else { "kbd" };
   element.into_inner().fold(
   base.element(Element::ExternalContent).add_attribute(Attribute {
     key: "type".to_string(), value: AttributeValue::Ref(kind),

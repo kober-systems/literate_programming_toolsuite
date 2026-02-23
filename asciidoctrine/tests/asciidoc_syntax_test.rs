@@ -2919,6 +2919,26 @@ Use kbd:[F11] for fullscreen.
   Ok(())
 }
 
+#[test]
+fn parse_button_macro() -> Result<()> {
+  let input = r#"Click btn:[OK] to continue.
+"#;
+
+  let reader = AsciidocReader::new();
+  let opts = options::Opts::parse_from(vec![""].into_iter());
+  let mut env = util::Env::Cache(util::Cache::new());
+  let ast = reader.parse(input, &opts, &mut env)?;
+
+  assert_eq!(expected_ast(input, vec![expected_inline_paragraph(input, input.trim_end(), vec![
+    expected_piece(input, "Click ", Element::Text),
+    expected_piece(input, "btn:[OK]", Element::ExternalContent)
+      .add_attribute(expected_attribute("type", "btn"))
+      .add_positional_attribute(AttributeValue::Ref("OK")),
+    expected_piece(input, " to continue.", Element::Text),
+  ])]), ast);
+  Ok(())
+}
+
 
 // --------------------------------------------------------------------------
 // Helper functions

@@ -538,15 +538,18 @@ fn process_inline<'a>(element: Pair<'a, asciidoc::Rule>, base: ElementSpan<'a>) 
           })
       }
       Rule::attribute_reference => base.element(Element::Text),
-      Rule::keyboard_macro => element.into_inner().fold(
+      Rule::keyboard_macro => {
+        let kind = if element.as_str().starts_with("btn:") { "btn" } else { "kbd" };
+        element.into_inner().fold(
         base.element(Element::ExternalContent).add_attribute(Attribute {
-          key: "type".to_string(), value: AttributeValue::Ref("kbd"),
+          key: "type".to_string(), value: AttributeValue::Ref(kind),
         }),
         |base, part| match part.as_rule() {
           Rule::inline_attribute_list => process_inline_attribute_list(part, base),
           _ => base,
         },
-      ),
+      )
+      },
       Rule::hard_break => from_element(&element.into_inner().next().unwrap(), Element::ExternalContent)
         .add_attribute(Attribute {
           key: "kind".to_string(),
