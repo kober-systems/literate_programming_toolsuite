@@ -567,6 +567,7 @@ fn process_inline<'a>(element: Pair<'a, asciidoc::Rule>, base: ElementSpan<'a>) 
           value: AttributeValue::Ref(match element.as_rule() {
             Rule::monospaced => "monospaced",
             Rule::strong => "strong",
+            Rule::emphasized if element.as_str().starts_with("__") => "emphasized",
             Rule::emphasized => "em",
             Rule::subscript => "subscript",
             Rule::superscript => "superscript",

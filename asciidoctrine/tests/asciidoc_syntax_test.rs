@@ -3123,6 +3123,24 @@ fn parse_unconstrained_bold() -> Result<()> {
   Ok(())
 }
 
+#[test]
+fn parse_unconstrained_italic() -> Result<()> {
+  let input = r#"Make part__ial__ly italic text.
+"#;
+
+  let reader = AsciidocReader::new();
+  let opts = options::Opts::parse_from(vec![""].into_iter());
+  let mut env = util::Env::Cache(util::Cache::new());
+  let ast = reader.parse(input, &opts, &mut env)?;
+
+  assert_eq!(expected_ast(input, vec![expected_inline_paragraph(input, input.trim_end(), vec![
+    expected_piece(input, "Make part", Element::Text),
+    expected_styled(input, "__ial__", "emphasized", "ial"),
+    expected_piece(input, "ly italic text.", Element::Text),
+  ])]), ast);
+  Ok(())
+}
+
 
 // --------------------------------------------------------------------------
 // Helper functions

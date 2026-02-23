@@ -1026,7 +1026,7 @@ Some text is _italic_.
 [[inline_elements]]
 [source, pest]
 ----
-emphasized = ${ "_" ~ (!"_" ~ linechar)+ ~ "_" }
+emphasized = ${ ("__" ~ (!"__" ~ linechar)+ ~ "__") | ("_" ~ (!"_" ~ linechar)+ ~ "_") }
 ----
 ====
 
@@ -1107,6 +1107,7 @@ Rule::monospaced | Rule::strong | Rule::emphasized | Rule::subscript | Rule::sup
     value: AttributeValue::Ref(match element.as_rule() {
       Rule::monospaced => "monospaced",
       Rule::strong => "strong",
+      Rule::emphasized if element.as_str().starts_with("__") => "emphasized",
       Rule::emphasized => "em",
       Rule::subscript => "subscript",
       Rule::superscript => "superscript",

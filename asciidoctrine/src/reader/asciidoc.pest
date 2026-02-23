@@ -236,7 +236,7 @@ replacement = @{ "(C)" | "(TM)" | "->" | "<-" | "..." | "--" }
 
 strong = ${ ("**" ~ (!"**" ~ linechar)+ ~ "**") | ("*" ~ (!"*" ~ linechar)+ ~ "*") }
 
-emphasized = ${ "_" ~ (!"_" ~ linechar)+ ~ "_" }
+emphasized = ${ ("__" ~ (!"__" ~ linechar)+ ~ "__") | ("_" ~ (!"_" ~ linechar)+ ~ "_") }
 
 monospaced = ${ inline_anchor* ~ (("+" ~ (!"+" ~ linechar)+ ~ "+") | ("`" ~ (!"`" ~ linechar)+ ~ "`")) }
 
