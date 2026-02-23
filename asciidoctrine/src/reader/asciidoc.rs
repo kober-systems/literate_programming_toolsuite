@@ -551,7 +551,12 @@ fn process_paragraph<'a>(element: Pair<'a, asciidoc::Rule>) -> ElementSpan<'a> {
 
   base.children = parse_paragraph(base.content)
     .into_iter()
-    .map(|child| child.add_offset(&base))
+    .map(|mut child| {
+      for nested in &mut child.children {
+        *nested = nested.clone().add_offset(&base);
+      }
+      child.add_offset(&base)
+    })
     .collect();
 
   base
@@ -583,12 +588,35 @@ fn process_inline<'a>(element: Pair<'a, asciidoc::Rule>, base: ElementSpan<'a>) 
           }),
           None => base,
         };
-        element
+        let mut base = element
           .into_inner()
           .fold(base, |base, subelement| match subelement.as_rule() {
             Rule::inline_anchor => process_inline_anchor(subelement, base),
             _ => base,
-          })
+          });
+        if base.content.starts_with("*_") || base.content.starts_with("_*") ||
+          (base.content.starts_with('`') && base.content[1..base.content.len()-1].contains('*')) {
+          let inner = &base.content[1..base.content.len()-1];
+          let mut origin = base.clone();
+          origin.start += 1;
+          origin.start_col += 1;
+          base.children = parse_paragraph(inner).into_iter().map(|child| child.add_offset(&origin)).collect();
+          if base.children.len() == 1 && matches!(base.children[0].element, Element::Styled) {
+            if let Some(content) = base.children[0].get_attribute("content") {
+              let content = content.to_string();
+              if let Some(attribute) = base.attributes.iter_mut().find(|a| a.key == "content") {
+                attribute.value = AttributeValue::String(content);
+              }
+            }
+            if let Some(attribute) = base.children[0].attributes.iter_mut().find(|a| a.key == "style" && a.value.as_str() == "em") {
+              attribute.value = AttributeValue::Ref("emphasized");
+            }
+            if let Some(attribute) = base.attributes.iter_mut().find(|a| a.key == "style" && a.value.as_str() == "em") {
+              attribute.value = AttributeValue::Ref("emphasized");
+            }
+          }
+        }
+        base
       }
       Rule::attribute_reference => base.element(Element::Text),
       Rule::keyboard_macro => {

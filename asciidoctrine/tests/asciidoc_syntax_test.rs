@@ -3159,6 +3159,53 @@ fn parse_unconstrained_monospace() -> Result<()> {
   Ok(())
 }
 
+// --------------------------------------------------------------------------
+// Nested/Combined Formatting
+// --------------------------------------------------------------------------
+
+#[test]
+fn parse_nested_formatting() -> Result<()> {
+  let input = r#"This has *_bold italic_* text.
+
+And this has _*italic bold*_ text.
+
+And monospace with *bold* inside: `some *bold* code`.
+"#;
+
+  let reader = AsciidocReader::new();
+  let opts = options::Opts::parse_from(vec![""].into_iter());
+  let mut env = util::Env::Cache(util::Cache::new());
+  let ast = reader.parse(input, &opts, &mut env)?;
+
+  assert_eq!(expected_ast(input, vec![
+    expected_inline_paragraph(input, "This has *_bold italic_* text.", vec![
+      expected_piece(input, "This has ", Element::Text),
+      expected_styled(input, "*_bold italic_*", "strong", "bold italic")
+        .add_child(expected_styled(input, "_bold italic_", "emphasized", "bold italic")),
+      expected_piece(input, " text.", Element::Text),
+    ]),
+    expected_inline_paragraph(input, "And this has _*italic bold*_ text.", vec![
+      expected_piece(input, "And this has ", Element::Text),
+      expected_styled(input, "_*italic bold*_", "emphasized", "italic bold")
+        .add_child(expected_styled(input, "*italic bold*", "strong", "italic bold")),
+      expected_span(input, input.find("_*italic bold*_ text.").unwrap() + "_*italic bold*_".len(), " text.", Element::Text),
+    ]),
+    expected_inline_paragraph(input, "And monospace with *bold* inside: `some *bold* code`.", vec![
+      expected_piece(input, "And monospace with ", Element::Text),
+      expected_styled(input, "*bold*", "strong", "bold"),
+      expected_piece(input, " inside: ", Element::Text),
+      expected_styled(input, "`some *bold* code`", "monospaced", "some *bold* code")
+        .add_child(expected_span(input, input.find("`some *bold* code`").unwrap() + 1, "some ", Element::Text))
+        .add_child(expected_span(input, input.rfind("*bold*").unwrap(), "*bold*", Element::Styled)
+          .add_attribute(expected_attribute("style", "strong"))
+          .add_attribute(Attribute { key: "content".to_string(), value: AttributeValue::String("bold".to_string()) }))
+        .add_child(expected_piece(input, " code", Element::Text)),
+      expected_span(input, input.rfind('.').unwrap(), ".", Element::Text),
+    ]),
+  ]), ast);
+  Ok(())
+}
+
 
 // --------------------------------------------------------------------------
 // Helper functions
