@@ -1324,3 +1324,202 @@ It has multiple paragraphs.
   Ok(())
 }
 
+#[test]
+fn parse_include_with_leveloffset() -> Result<()> {
+  let input = r#"= Document Title
+
+== Main Section
+
+This section includes a chapter:
+
+include::chapter.adoc[leveloffset=+1]
+
+The chapter has been included above.
+"#;
+
+  let included_file = r#"== Chapter Title
+
+This is chapter content.
+"#;
+
+  let ast = AST {
+    content: input,
+    elements: vec![
+      ElementSpan {
+        source: None,
+        content: "= Document Title",
+        element: Element::Title { level: 1 },
+        start: 0,
+        end: 16,
+        start_line: 1,
+        start_col: 1,
+        end_line: 1,
+        end_col: 17,
+        children: Vec::new(),
+        positional_attributes: Vec::new(),
+        attributes: vec![Attribute {
+          key: "name".to_string(),
+          value: AttributeValue::Ref("Document Title"),
+        }],
+      },
+      ElementSpan {
+        source: None,
+        content: "== Main Section",
+        element: Element::Title { level: 2 },
+        start: 18,
+        end: 33,
+        start_line: 3,
+        start_col: 1,
+        end_line: 3,
+        end_col: 16,
+        children: Vec::new(),
+        positional_attributes: Vec::new(),
+        attributes: vec![Attribute {
+          key: "name".to_string(),
+          value: AttributeValue::Ref("Main Section"),
+        }],
+      },
+      ElementSpan {
+        source: None,
+        content: "This section includes a chapter:",
+        element: Element::Paragraph,
+        start: 35,
+        end: 67,
+        start_line: 5,
+        start_col: 1,
+        end_line: 5,
+        end_col: 33,
+        children: vec![ElementSpan {
+          source: None,
+          content: "This section includes a chapter:",
+          element: Element::Text,
+          start: 35,
+          end: 67,
+          start_line: 5,
+          start_col: 1,
+          end_line: 5,
+          end_col: 33,
+          children: Vec::new(),
+          positional_attributes: Vec::new(),
+          attributes: Vec::new(),
+        }],
+        positional_attributes: Vec::new(),
+        attributes: Vec::new(),
+      },
+      ElementSpan {
+        source: None,
+        content: "include::chapter.adoc[leveloffset=+1]",
+        element: Element::IncludeElement(IncludeElement::from_data(
+          included_file.to_string(),
+          AST {
+            content: included_file,
+            elements: vec![
+              ElementSpan {
+                source: Some("chapter.adoc".to_string()),
+                content: "== Chapter Title",
+                element: Element::Title { level: 3 },
+                start: 0,
+                end: 16,
+                start_line: 1,
+                start_col: 1,
+                end_line: 1,
+                end_col: 17,
+                children: Vec::new(),
+                positional_attributes: Vec::new(),
+                attributes: vec![Attribute {
+                  key: "name".to_string(),
+                  value: AttributeValue::Ref("Chapter Title"),
+                }],
+              },
+              ElementSpan {
+                source: Some("chapter.adoc".to_string()),
+                content: "This is chapter content.",
+                element: Element::Paragraph,
+                start: 18,
+                end: 42,
+                start_line: 3,
+                start_col: 1,
+                end_line: 3,
+                end_col: 25,
+                children: vec![ElementSpan {
+                  source: None,
+                  content: "This is chapter content.",
+                  element: Element::Text,
+                  start: 18,
+                  end: 42,
+                  start_line: 3,
+                  start_col: 1,
+                  end_line: 3,
+                  end_col: 25,
+                  children: Vec::new(),
+                  positional_attributes: Vec::new(),
+                  attributes: Vec::new(),
+                }],
+                positional_attributes: Vec::new(),
+                attributes: Vec::new(),
+              },
+            ],
+            attributes: vec![Attribute {
+              key: "source".to_string(),
+              value: AttributeValue::String("chapter.adoc".to_string()),
+            }],
+          },
+        )),
+        start: 69,
+        end: 106,
+        start_line: 7,
+        start_col: 1,
+        end_line: 7,
+        end_col: 38,
+        children: Vec::new(),
+        positional_attributes: Vec::new(),
+        attributes: vec![
+          Attribute {
+            key: "path".to_string(),
+            value: AttributeValue::Ref("chapter.adoc"),
+          },
+          Attribute {
+            key: "leveloffset".to_string(),
+            value: AttributeValue::Ref("+1"),
+          },
+        ],
+      },
+      ElementSpan {
+        source: None,
+        content: "The chapter has been included above.",
+        element: Element::Paragraph,
+        start: 108,
+        end: 144,
+        start_line: 9,
+        start_col: 1,
+        end_line: 9,
+        end_col: 37,
+        children: vec![ElementSpan {
+          source: None,
+          content: "The chapter has been included above.",
+          element: Element::Text,
+          start: 108,
+          end: 144,
+          start_line: 9,
+          start_col: 1,
+          end_line: 9,
+          end_col: 37,
+          children: Vec::new(),
+          positional_attributes: Vec::new(),
+          attributes: Vec::new(),
+        }],
+        positional_attributes: Vec::new(),
+        attributes: Vec::new(),
+      },
+    ],
+    attributes: Vec::new(),
+  };
+
+  let reader = AsciidocReader::new();
+  let opts = options::Opts::parse_from(vec![""].into_iter());
+  let mut env = util::Env::Cache(util::Cache::new());
+  env.write("chapter.adoc", included_file)?;
+  assert_eq!(ast, reader.parse(input, &opts, &mut env)?);
+  Ok(())
+}
+

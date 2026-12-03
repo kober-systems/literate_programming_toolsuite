@@ -787,6 +787,7 @@ fn process_include<'a>(
     Some((start.parse::<usize>().ok()?, end.parse::<usize>().ok()?))
   });
   let tag = base.get_attribute("tag").map(str::to_string);
+  let leveloffset = base.get_attribute("leveloffset").and_then(|value| value.parse::<i32>().ok());
   let include_el =
     match IncludeElement::from_parser(
       content,
@@ -811,8 +812,13 @@ fn process_include<'a>(
           let mut elements = Vec::new();
           for element in ast {
             if let Some(mut element) = process_element(element, &path, env) {
-              if lines.is_some() || tag.is_some() {
+              if lines.is_some() || tag.is_some() || leveloffset.is_some() {
                 element.source = Some(path.to_string());
+              }
+              if let (Some(offset), Element::Title { level }) = (leveloffset, &mut element.element) {
+                if let Some(adjusted) = level.checked_add_signed(offset) {
+                  *level = adjusted;
+                }
               }
               elements.push(element);
             }
